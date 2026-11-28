@@ -7,6 +7,7 @@ import { Mesh } from "../components/Mesh.ts";
 import { BasicMaterial, Material } from "../data/Material.ts";
 import { _writeCameraBuffer, _writeMaterialBuffer, _writeMeshBuffers, _writeSkinBuffer, _writeTransformBuffer } from "./BufferUpdateSystem.ts";
 import { Skin } from "../components/Skin.ts";
+import { Light } from "../components/Light.ts";
 
 function _createCameraBuffers(state: RenderState, cameraEntity: Entity) {
     const camera = cameraEntity.getComponent(Camera);
@@ -17,6 +18,18 @@ function _createCameraBuffers(state: RenderState, cameraEntity: Entity) {
     let projectionViewMatricesSize = 2 * 16 * 4;
     camera.cameraBuffer = state.device.createBuffer({
         size: projectionViewMatricesSize,
+        usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
+    });
+}
+
+function _createLightBuffers(state: RenderState, entity: Entity) {
+    const light = entity.getComponent(Light);
+    if (!light) {
+        return;
+    }
+
+    light.lightBuffer = state.device.createBuffer({
+        size: 32,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
     });
 }
@@ -40,7 +53,7 @@ function _createTransformBuffers(state: RenderState, entity: Entity) {
         return;
     }
 
-    let transformMatrixSize = 16 * 4;
+    let transformMatrixSize = 2 * 16 * 4;
     transform.uniformBuffer = state.device.createBuffer({
         size: transformMatrixSize,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
@@ -99,6 +112,7 @@ function createMateralBuffer(state: RenderState, material: Material) {
 export function createBuffers(state: RenderState, scene: Scene) {
     for (const entity of scene.entities) {
         _createCameraBuffers(state, entity);
+        _createLightBuffers(state, entity);
         _createTransformBuffers(state, entity);
         _createMeshBuffer(state, entity);
         _createSkinBuffer(state, entity);

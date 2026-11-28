@@ -21,25 +21,26 @@ export type MaterialConstructor<T extends Material = Material> = new (...args: a
  * @returns An entity with mesh and transform
  */
 export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1)) {
-    const vertices = new Float32Array([
-        -1, -1, -1,     0, 0, 0,    0, 0,   0, 0, 0,
-        -1, -1,  1,     0, 0, 1,    0, 1,   0, 0, 0,
-        -1,  1, -1,     0, 1, 0,    1, 0,   0, 0, 0,
-        -1,  1,  1,     0, 1, 1,    1, 1,   0, 0, 0,
-         1, -1, -1,     1, 0, 0,    0, 0,   0, 0, 0,
-         1, -1,  1,     1, 0, 1,    0, 1,   0, 0, 0,
-         1,  1, -1,     1, 1, 0,    1, 0,   0, 0, 0,
-         1,  1,  1,     1, 1, 1,    1, 1,   0, 0, 0,
-    ]);
-
-    const indices = new Uint32Array([
-        0, 1, 2,    2, 1, 3,
-        4, 0, 6,    6, 0, 2,
-        5, 4, 7,    7, 4, 6,
-        1, 5, 3,    3, 5, 7,
-        6, 2, 7,    7, 2, 3,
-        1, 0, 5,    5, 0, 4,
-    ]);
+    const faces = [
+        [[ 1,0,0], [0,0,-1], [0,1,0]],
+        [[-1,0,0], [0,0, 1], [0,1,0]],
+        [[0, 1,0], [1,0,0], [0,0,-1]],
+        [[0,-1,0], [1,0,0], [0,0, 1]],
+        [[0,0, 1], [ 1,0,0], [0,1,0]],
+        [[0,0,-1], [-1,0,0], [0,1,0]],
+    ];
+    const v: number[] = [];
+    const idx: number[] = [];
+    faces.forEach(([n, t, b], f) => {
+        for (const [s, r] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
+            const pos = [0,1,2].map(i => n[i] + s * t[i] + r * b[i]);
+            v.push(...pos, ...n, (s + 1) / 2, (1 - r) / 2, ...t);
+        }
+        const o = f * 4;
+        idx.push(o, o+1, o+2, o, o+2, o+3);
+    });
+    const vertices = new Float32Array(v);
+    const indices = new Uint32Array(idx);
     
     const texture = await createTempTexture(color);
     const material = new BasicMaterial(texture, color);

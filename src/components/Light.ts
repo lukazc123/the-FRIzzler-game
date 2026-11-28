@@ -24,6 +24,8 @@ export class Light implements Component {
     private _innerConeAngle: number = 0;                // for spot light
     private _outerConeAngle: number = Math.PI / 4.0;    // for spot light
 
+    lightBuffer: GPUBuffer | null = null;
+
     constructor(type: LightType) {
         this._type = type;
     }

@@ -1,4 +1,5 @@
 import { Camera } from "../components/Camera.ts";
+import { Light, LightType } from "../components/Light.ts";
 import { Mesh } from "../components/Mesh.ts";
 import { Skin } from "../components/Skin.ts";
 import { Transform } from "../components/Transform.ts";
@@ -46,6 +47,11 @@ export class UnlitRenderer {
                 binding: 0,  // View + Projection matrix
                 visibility: GPUShaderStage.VERTEX,
                 buffer: { type: 'uniform' }
+            },
+            {
+                binding: 1,
+                visibility: GPUShaderStage.FRAGMENT,
+                buffer: { type: 'uniform'}
             }]
         });
 
@@ -198,11 +204,23 @@ export class UnlitRenderer {
         if (!cameraComponent || !cameraComponent.cameraBuffer) {
             throw Error("Provided entity is not a valid camera!");
         }
+
+        const sun = scene.getEntitiesByComponent(Light)
+            .map(e => e.getComponent(Light)!)
+            .find(l => l.type === LightType.Directional);
+        if (!sun?.lightBuffer) {
+            throw Error("No directional light!");
+        }
+
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
             entries: [{
                 binding: 0,
                 resource: cameraComponent.cameraBuffer
+            },
+            {
+                binding: 1,
+                resource: sun.lightBuffer
             }]
         });
 

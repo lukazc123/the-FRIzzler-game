@@ -17,6 +17,7 @@ struct SkinnedVertexInput {
 struct VertexOutput {
    @builtin(position) position: vec4f, 
    @location(0) uv: vec2f,
+   @location(1) normal: vec3f,
 }
 
 struct Camera {
@@ -26,6 +27,14 @@ struct Camera {
 
 struct Model {
     matrix: mat4x4f,
+    normalMatrix: mat4x4f,
+}
+
+struct Light {
+    direction: vec3f,
+    intensity: f32,
+    color: vec3f,
+    ambient: f32,
 }
 
 @group(0) @binding(0) var<uniform> camera: Camera;
@@ -34,6 +43,7 @@ struct Model {
 @group(2) @binding(1) var baseTexture: texture_2d<f32>;
 @group(2) @binding(2) var textureSampler: sampler;
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
+@group(0) @binding(1) var<uniform> light: Light;
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -42,6 +52,7 @@ fn vertex(input:VertexInput) -> VertexOutput {
     var output: VertexOutput;
     output.position = position;
     output.uv = input.uv;
+    output.normal = (model.normalMatrix * vec4f(input.normal, 0.0)).xyz;
     return output;
 }
 
@@ -56,10 +67,16 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
     var output: VertexOutput;
     output.position = camera.projection * camera.view * model.matrix * skin * vec4f(input.position, 1.0);
     output.uv = input.uv;
+    output.normal = (model.normalMatrix * skin * vec4f(input.normal, 0.0)).xyz;
     return output;
 }
 
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4f {
-    return textureSample(baseTexture, textureSampler, input.uv);
+    let base = textureSample(baseTexture, textureSampler, input.uv);
+    let N = normalize(input.normal);
+    let L = normalize(-light.direction);
+    let diffuse = max(dot(N, L), 0.0) * light.intensity;
+    let lighting = vec3f(light.ambient) + diffuse * light.color;
+    return vec4f(base.rgb * lighting, base.a);
 }

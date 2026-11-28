@@ -6,6 +6,8 @@ import { Mesh } from "../components/Mesh.ts";
 import type { Entity } from "../Entity.ts";
 import { BasicMaterial } from "../data/Material.ts";
 import { Skin } from "../components/Skin.ts";
+import { mat4, vec3 } from "gl-matrix";
+import { Light } from "../components/Light.ts";
 
 export function _writeCameraBuffer(state: RenderState, entity: Entity) {
     const camera = entity.getComponent(Camera);
@@ -28,6 +30,20 @@ export function _writeCameraBuffer(state: RenderState, entity: Entity) {
     }
 }
 
+export function __writeLightBuffer(state: RenderState, entity: Entity) {
+    const light = entity.getComponent(Light);
+    const transform = entity.getComponent(Transform);
+    if (!light?.lightBuffer || !transform) return;
+
+    const m = transform.worldMatrix;
+    const d = vec3.normalize(vec3.create(), [-m[8], -m[9], -m[10]]);
+    const c = light.color;
+    state.device.queue.writeBuffer(light.lightBuffer, 0, new Float32Array([
+        d[0], d[1], d[2], light.intensity,
+        c[0], c[1], c[2], 0.25
+    ]));
+}
+
 export function _writeTransformBuffer(state: RenderState, entity: Entity) {
     const transform = entity.getComponent(Transform);
     if (!transform) {
@@ -36,6 +52,11 @@ export function _writeTransformBuffer(state: RenderState, entity: Entity) {
 
     if (transform.uniformBuffer) {
         state.device.queue.writeBuffer(transform.uniformBuffer, 0, transform.worldMatrix);
+        const normalMatrix = mat4.create();
+        if (mat4.invert(normalMatrix, transform.worldMatrix)) {
+            mat4.transpose(normalMatrix, normalMatrix);
+        }
+        state.device.queue.writeBuffer(transform.uniformBuffer, 64, normalMatrix as Float32Array);
     } else {
         console.warn("Transform buffer was not initialized! Ignoring...");
     }
@@ -112,6 +133,7 @@ export function updateBuffers(state: RenderState, scene: Scene) {
     // Change if your buffer update requirements are different.
     for (const entity of scene.entities) {
         _writeCameraBuffer(state, entity);
+        __writeLightBuffer(state, entity);
         _writeTransformBuffer(state, entity);
         _writeSkinBuffer(state, entity);
     }

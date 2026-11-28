@@ -1,4 +1,4 @@
-import { vec3, vec4 } from "gl-matrix"
+import { vec3, vec4, quat } from "gl-matrix"
 import { Camera } from "./components/Camera.ts"
 import { Transform, TransformType } from "./components/Transform.ts";
 import { Entity } from "./Entity.ts";
@@ -6,6 +6,8 @@ import { Scene } from "./Scene.ts";
 import { createCube } from "./Utils.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import {BoxCollider, InteractionBubble, SphereCollider} from "./components/Collider.ts";
+import { Light, LightType } from "./components/Light.ts";
+
 
 const ARENA = 8;
 
@@ -74,6 +76,18 @@ export async function createLevel(): Promise<Scene> {
     cameraEntity.addComponent(camera);
     cameraEntity.addComponent(ct);
     scene.addEntity(cameraEntity);
+
+    // sun
+    const sun = new Entity();
+    sun.name = "Sun";
+    const light = new Light(LightType.Directional);
+    light.color = vec3.fromValues(1.0, 0.95, 0.85);
+    const st = new Transform(TransformType.Free);
+    const dir = vec3.normalize(vec3.create(), [0.5, -1, -0.5]);
+    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], dir);
+    sun.addComponent(light);
+    sun.addComponent(st);
+    scene.addEntity(sun);
 
     return scene
 }
