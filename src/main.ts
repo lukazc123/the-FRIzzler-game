@@ -16,6 +16,7 @@ import { updateCollisions } from "./systems/CollisionSystem.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import { applyGravity } from "./systems/GravitySystem.ts";
 import { handleInteraction } from "./systems/InteractionSystem.ts";
+import { moveCamera } from "./systems/CameraControlSystem.ts";
 
 
 // ------ Create sample scene ------ //
@@ -105,6 +106,7 @@ function update(timestamp: number) {
     computeTransforms(scene);
     updateCollisions(scene, player);
     handleInteraction(player, scene);
+    moveCamera(scene);
     computeTransforms(scene);
     computeSkins(scene);
     updateBuffers(renderState, scene);
