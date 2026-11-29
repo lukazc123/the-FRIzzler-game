@@ -8,6 +8,7 @@ import { PlayerController } from "./components/PlayerControl.ts";
 import {BoxCollider, InteractionBubble, SphereCollider} from "./components/Collider.ts";
 import { Light, LightType } from "./components/Light.ts";
 import { gui } from "./Gui.ts"; 
+import { Npc } from "./components/Npc.ts";
 
 
 const ARENA = 25;
@@ -60,6 +61,7 @@ export async function createLevel(): Promise<Scene> {
     nt.location = vec3.fromValues(5, 0.5, 5);
     npc.addComponent(new BoxCollider([1, 1, 1], "npc", ["world", "player"], [0, 0, 0]));
     npc.addComponent(new InteractionBubble(3, "interaction", ["player"]));
+    npc.addComponent(new Npc("turkmenistan", "James Janša 007", ["q1", "q2", "q3"]));
     scene.addEntity(npc);
 
     // top down camera

@@ -47,6 +47,13 @@
         z-index: 10;
       }
       #dialogue[hidden] { display: none; }
+      #dialogue-name { font-weight: bold; margin-bottom: 6px; }
+      #dialogue-answers { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+      #dialogue-answers button {
+        padding: 8px 12px; font-size: 16px; border: none;
+        border-radius: 6px; cursor: pointer; text-align: left;
+      }
+      #dialogue-answers button:disabled { cursor: default; }
 
     </style>
   </head>
@@ -56,6 +63,7 @@
     <div id="dialogue" hidden>
       <div id="dialogue-name"></div>
       <div id="dialogue-text"></div>
+      <div id="dialogue-answers"></div>
     </div>
     <script type="importmap">
       {
