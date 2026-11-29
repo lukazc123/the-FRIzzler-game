@@ -92,13 +92,39 @@ export function Collision(player: Entity, scene: Scene){
             if(distance >= radius * radius){
                 continue;
             }
-            // distance > 1e-6 ker ce delis z neki ful mejhnga dobis ful prevelk premik 
+            // distance > 1e-6 ker ce delis z neki ful mejhnga dobis ful prevelk premik
+            // al pa ce je 0 delis z 0 in je se slabs 
             if(distance > 1e-6){
                 const d = Math.sqrt(distance);
                 const move = (radius - d) / d;
 
                 px += dx * move;
                 pz += dz * move;
+            }
+            else{
+                // ce je player v sredini skatle ga premaknemo vn po x al z odvisn od tega kir je blizji
+                const distLX = Math.abs(px - minX);
+                const distDX = Math.abs(px - maxX);
+                const distLZ = Math.abs(pz - minZ);
+                const distDZ = Math.abs(pz - maxZ);
+                const distX = Math.min(distLX, distDX);
+                const distZ = Math.min(distLZ, distDZ);
+                if(distX < distZ){
+                    if(distLX < distDX){
+                        px += -(distX + radius);
+                    }
+                    else{
+                        px += distX + radius;
+                    }
+                }
+                else{
+                    if(distLZ < distDZ){
+                        pz += -(distZ + radius);
+                    }
+                    else{
+                        pz += distZ + radius;
+                    }
+                }
             }
         }
     }
@@ -147,7 +173,7 @@ export function detectInteractions(player: Entity, scene: Scene){
         }
 
         const dx = px - position[0];
-        const dz = pz - position[0];
+        const dz = pz - position[2];
         const distance = dx*dx + dz*dz;
 
         if(distance >= (bubble_radius + radius) * (bubble_radius + radius)){
@@ -165,5 +191,4 @@ export function detectInteractions(player: Entity, scene: Scene){
 export function updateCollisions(scene: Scene, player: Entity){
     Collision(player, scene);
     snapToGround(player);
-    // v main je po tej funkciji treba se klicat detectInteractions(), da dobis popup za interaction
 }
