@@ -7,17 +7,20 @@ import { createCube } from "./Utils.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import {BoxCollider, InteractionBubble, SphereCollider} from "./components/Collider.ts";
 import { Light, LightType } from "./components/Light.ts";
+import { gui } from "./Gui.ts"; 
 
 
-const ARENA = 8;
-
+const ARENA = 25;
+export const pitch = (35 * Math.PI) / 180;
+    export const dist = 30;
 
 async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number) {
     const wall = await createCube(vec4.fromValues(0.5, 0.5, 0.5, 1));
     wall.name = name;
+    const wall_height = 1.5;
     const t = wall.getComponent(Transform)!;
     t.location = vec3.fromValues(x, 0.5, z);
-    t.scale = vec3.fromValues(halfX, 0.5, halfZ);
+    t.scale = vec3.fromValues(halfX, wall_height, halfZ);
     wall.addComponent(new BoxCollider(vec3.fromValues(1, 1, 1), "world", [], vec3.fromValues(0, 0, 0)));
     scene.addEntity(wall);
 }
@@ -34,7 +37,7 @@ export async function createLevel(): Promise<Scene> {
     scene.addEntity(ground);
 
     // walls
-    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5);
+    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5); 
     await addWall(scene, 'WallSouth', 0, (ARENA + 0.5), ARENA + 1, 0.5);
     await addWall(scene, 'WallWest', -(ARENA + 0.5), 0, 0.5, ARENA);
     await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA);
@@ -65,14 +68,12 @@ export async function createLevel(): Promise<Scene> {
     const camera = new Camera(1, Math.PI / 3, 0.1, 100);
     camera.setOrthographic(18)
 
-    const pitch = (35 * Math.PI) / 180;
-    const dist = 30;
-
     const ct = new Transform(TransformType.LookAt);
     ct.location = vec3.fromValues(0, dist * Math.sin(pitch), dist * Math.cos(pitch));
     ct.target = vec3.fromValues(0, 0, 0);
     ct.up = vec3.fromValues(0, 1, 0)
 
+    
     cameraEntity.addComponent(camera);
     cameraEntity.addComponent(ct);
     scene.addEntity(cameraEntity);

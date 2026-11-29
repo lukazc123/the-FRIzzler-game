@@ -21,7 +21,6 @@ export function _writeCameraBuffer(state: RenderState, entity: Entity) {
         return;
     }
     const viewMatrix = transform.viewMatrix;
-    console.log("view translacija", viewMatrix[12].toFixed(2), viewMatrix[13].toFixed(2), viewMatrix[14].toFixed(2));
 
     if (camera.cameraBuffer) {
         state.device.queue.writeBuffer(camera.cameraBuffer, 0, viewMatrix);
