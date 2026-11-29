@@ -33,11 +33,30 @@
           border-radius: 8px;
           cursor: pointer;
       }
+
+      #dialogue {
+        position: fixed;
+        bottom: 5%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(800px, 90vw);
+        padding: 16px 20px;
+        background: rgba(0, 0, 0, 0.75);
+        color: white;
+        border-radius: 12px;
+        z-index: 10;
+      }
+      #dialogue[hidden] { display: none; }
+
     </style>
   </head>
   <body>
     <canvas id="canvas"></canvas>
     <button id="interact" hidden>press E to talk</button>
+    <div id="dialogue" hidden>
+      <div id="dialogue-name"></div>
+      <div id="dialogue-text"></div>
+    </div>
     <script type="importmap">
       {
         "imports": {

@@ -3,6 +3,22 @@ import { Entity } from "../Entity.ts";
 import type { Scene } from "../Scene.ts";
 
 const interactButton = document.getElementById("interact") as HTMLButtonElement;
+const dialogueBox = document.getElementById("dialogue") as HTMLDivElement;
+const dialogueName = document.getElementById("dialogue-name") as HTMLDivElement;
+const dialogueText = document.getElementById("dialogue-text") as HTMLDivElement;
+
+let interacting = false;
+
+function showLine(speaker: string, text: string) {
+    dialogueName.textContent = speaker;
+    dialogueText.textContent = text;
+    dialogueBox.hidden = false;
+}
+
+function closeDialogue() {
+    dialogueBox.hidden = true;
+}
+
 
 let target: Entity | null = null;
 
@@ -10,8 +26,7 @@ function interact() {
     if(!target){
         return;
     }
-    console.log('Interacting');
-    //ta console.log pol spremenimo na neki da se pojav dialog
+    showLine("James Janša 007", "Spoštovani državljani, kaj je glavno mesto Turkmenistana?");
 }
 
 //cekiranje ce prtisnes tipko
@@ -22,8 +37,18 @@ window.addEventListener('keydown', (e) => {
     }
     // ce je tipka bla E pol klices interact()
     if(e.code === "KeyE"){
-        interact();
+        //ce se nisi v pogovoru pol odpres pogovor
+        if(!interacting){
+            interact();
+            interacting = true;
+        }
+        //ce si v pogovoru ga zapres
+        else{
+            closeDialogue();
+            interacting = false;
+        }
     }
+
 });
 
 // resolva prtisk tipke
@@ -41,5 +66,7 @@ export function handleInteraction(player: Entity, scene: Scene) {
         interactButton.hidden = false;
     } else {
         interactButton.hidden = true;
+        closeDialogue();
+        interacting = false;
     }
 }
