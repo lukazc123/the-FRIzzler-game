@@ -12,11 +12,12 @@ import { KeyframeAnimations } from "./components/KeyframeAnimation.ts";
 import { createLevel } from "./Level.ts";
 import { Input } from "./Input.ts";
 import { movePlayer } from "./systems/PlayerControlSystem.ts";
-import { updateCollisions } from "./systems/CollisionSystem.ts";
+import { pickupItem, updateCollisions } from "./systems/CollisionSystem.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import { applyGravity } from "./systems/GravitySystem.ts";
 import { handleInteraction } from "./systems/InteractionSystem.ts";
 import { moveCamera } from "./systems/CameraControlSystem.ts";
+import { woohoo } from "./systems/ItemSpinSystem.ts";
 
 
 // ------ Create sample scene ------ //
@@ -103,9 +104,11 @@ function update(timestamp: number) {
     movePlayer(scene, input, dt);
     applyGravity(player, dt);
     animateScene(scene, dt);
+    woohoo(scene);
     computeTransforms(scene);
     updateCollisions(scene, player);
     handleInteraction(player, scene);
+    pickupItem(player, scene);
     moveCamera(scene);
     computeTransforms(scene);
     computeSkins(scene);

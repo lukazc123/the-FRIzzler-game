@@ -1,7 +1,7 @@
 import { vec3 } from "gl-matrix";
 import type { Component } from "../Component.ts";
 
-type collide = "player" | "npc" | "world" | "interaction";
+type collide = "player" | "npc" | "world" | "interaction" | "item";
 
 //okrogel collider predvideno za playerja / NPC-je
 export class SphereCollider implements Component{
@@ -33,6 +33,17 @@ export class BoxCollider implements Component {
 
 //isto krog sam da te ne potisne vn ampak ti ponud pogovor z NPC-jem
 export class InteractionBubble implements Component {
+    radius: number;
+    object: collide;
+    detect: collide[];
+    constructor(radius: number, object: collide, detect: collide[]){
+        this.radius = radius;
+        this.object = object;
+        this.detect = detect;
+    }
+}
+
+export class PickupRange implements Component {
     radius: number;
     object: collide;
     detect: collide[];

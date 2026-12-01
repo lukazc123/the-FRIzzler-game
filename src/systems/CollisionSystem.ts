@@ -2,8 +2,9 @@ import type { Scene } from "../Scene.ts";
 import type { Entity } from "../Entity.ts";
 import { Transform } from "../components/Transform.ts";
 import { mat4, vec3 } from "gl-matrix";
-import { BoxCollider, SphereCollider, InteractionBubble } from "../components/Collider.ts";
+import { BoxCollider, SphereCollider, InteractionBubble, PickupRange } from "../components/Collider.ts";
 import { PlayerController } from "../components/PlayerControl.ts";
+import { Inventory } from "../components/Inventory.ts";
 
 
 export function getGroundHeight(x: number, z: number){
@@ -135,6 +136,64 @@ export function Collision(player: Entity, scene: Scene){
 
 }
 
+function CollisionSphereSphere(player: Entity, scene: Scene){
+    const t = player.getComponent(Transform)!;
+    const c = player.getComponent(SphereCollider)!;
+    const radius = c.radius;
+    const location = t.location;
+    const height = c.height;
+
+    let px = location[0];
+    let py = location[1];
+    let pz = location[2];
+
+    const pbot = py - height;
+    const ptop = py + height;
+
+    const spheres = scene.getEntitiesByComponent(SphereCollider);
+
+    for (const sphere of spheres){
+        const st = sphere.getComponent(Transform)!;
+        const sc = sphere.getComponent(SphereCollider)!;
+        if(c === sc){
+            continue;
+        }
+
+        const world = st.worldMatrix;
+        const position = mat4.getTranslation(vec3.create(), world);
+        const scale = mat4.getScaling(vec3.create(), world);
+
+        const bubble_radius = sc.radius * Math.max(scale[0], scale[1], scale[2]);
+
+        const bbot = position[1] - bubble_radius;
+        const btop = position[1] + bubble_radius;
+
+        if(ptop <= bbot || pbot >= btop){
+            continue;
+        }
+
+        const dx = px - position[0];
+        const dz = pz - position[2];
+        const distance = dx*dx + dz*dz;
+
+        if(distance >= (bubble_radius + radius) * (bubble_radius + radius)){
+            continue;
+        }
+        
+        if(distance > 1e-6){
+            const d = Math.sqrt(distance);
+            const move = (bubble_radius + radius - d) / d;
+
+            px += dx * move;
+            pz += dz * move;
+        }
+    }
+
+    location[0] = px;
+    location[2] = pz;
+    t.location = location;
+}
+
 // prakticno kopija zgornga dela
 export function detectInteractions(player: Entity, scene: Scene){
     const t = player.getComponent(Transform)!;
@@ -188,7 +247,71 @@ export function detectInteractions(player: Entity, scene: Scene){
     return closest
 }
 
+export function pickupItem(player: Entity, scene: Scene){
+    const t = player.getComponent(Transform)!;
+    const c = player.getComponent(SphereCollider)!;
+    const i = player.getComponent(Inventory)!;
+
+    const radius = c.radius;
+    const location = t.location;
+    const height = c.height;
+    const inv = i.items;
+
+    let px = location[0];
+    let py = location[1];
+    let pz = location[2];
+
+    const pbot = py - height;
+    const ptop = py + height;
+
+    const items = scene.getEntitiesByComponent(PickupRange);
+
+    for (const item of items){
+        const it = item.getComponent(Transform)!;
+        const pr = item.getComponent(PickupRange)!;
+
+        const loc = it.location;
+
+        const world = it.worldMatrix;
+        const position = mat4.getTranslation(vec3.create(), world);
+        const scale = mat4.getScaling(vec3.create(), world);
+
+        const bubble_radius = pr.radius * Math.max(scale[0], scale[1], scale[2]);
+
+        const bbot = position[1] - bubble_radius;
+        const btop = position[1] + bubble_radius;
+
+        if(ptop <= bbot || pbot >= btop){
+            continue;
+        }
+
+        const dx = px - position[0];
+        const dz = pz - position[2];
+        const distance = dx*dx + dz*dz;
+
+        let amount = inv.get(pr.object);
+
+        if(distance >= (bubble_radius + radius) * (bubble_radius + radius)){
+            continue;
+        }
+        else{
+            if(amount){
+                inv.set(pr.object, amount+1);
+                console.log("vec k 1");
+            }
+            else{
+                inv.set(pr.object, 1);
+                console.log("tocn 1");
+            }
+            scene.removeEntity(item);
+        }
+    }
+}
+
+
+
 export function updateCollisions(scene: Scene, player: Entity){
+    CollisionSphereSphere(player, scene);
     Collision(player, scene);
     snapToGround(player);
 }

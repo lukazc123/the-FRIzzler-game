@@ -7,7 +7,6 @@ export class PlayerController implements Component {
     gravity: number;
     grounded: boolean;
     sensitivity: number;
-
     constructor(speed = 5, jumpSpeed = 9, velocity = 0, gravity = 20, grounded = true, sensitivity = 0.003) {
         this.speed = speed;
         this.jumpSpeed = jumpSpeed;

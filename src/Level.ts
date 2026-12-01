@@ -5,10 +5,11 @@ import { Entity } from "./Entity.ts";
 import { Scene } from "./Scene.ts";
 import { createCube } from "./Utils.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
-import {BoxCollider, InteractionBubble, SphereCollider} from "./components/Collider.ts";
+import { BoxCollider, InteractionBubble, PickupRange, SphereCollider } from "./components/Collider.ts";
 import { Light, LightType } from "./components/Light.ts";
 import { gui } from "./Gui.ts"; 
 import { Npc } from "./components/Npc.ts";
+import { Inventory } from "./components/Inventory.ts";
 
 
 const ARENA = 25;
@@ -50,7 +51,8 @@ export async function createLevel(): Promise<Scene> {
     pt.scale = vec3.fromValues(0.5, 0.5, 0.5);
     pt.location = vec3.fromValues(0, 5, 0);
     player.addComponent(new PlayerController(8, 9, 0.003));
-    player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction"], 0.5));
+    player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.5));
+    player.addComponent(new Inventory());
     scene.addEntity(player);
 
     // NPC
@@ -59,10 +61,19 @@ export async function createLevel(): Promise<Scene> {
     const nt = npc.getComponent(Transform)!;
     nt.scale = vec3.fromValues(0.5, 0.5, 0.5);
     nt.location = vec3.fromValues(5, 0.5, 5);
-    npc.addComponent(new BoxCollider([1, 1, 1], "npc", ["world", "player"], [0, 0, 0]));
+    npc.addComponent(new SphereCollider(1, "npc", ["world", "player"], 0.5));
     npc.addComponent(new InteractionBubble(3, "interaction", ["player"]));
     npc.addComponent(new Npc("turkmenistan", "James Janša 007", ["q1", "q2", "q3"]));
     scene.addEntity(npc);
+
+    // item
+    const item = await createCube(vec4.fromValues(0.5, 0.5, 0.3, 1));
+    item.name = "riba";
+    const rt = item.getComponent(Transform)!;
+    rt.scale = vec3.fromValues(0.2, 0.2, 0.2);
+    rt.location = vec3.fromValues(-5, 0.7, 5);
+    item.addComponent(new PickupRange(0.7, "item", ["player"]));
+    scene.addEntity(item);
 
     // top down camera
     const cameraEntity = new Entity();
