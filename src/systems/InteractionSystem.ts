@@ -1,9 +1,12 @@
 import { detectInteractions } from "./CollisionSystem.ts";
 import { Entity } from "../Entity.ts";
 import type { Scene } from "../Scene.ts";
-import { Npc } from "../components/Npc.ts";
+import { Npc, Quiz, Quest } from "../components/Npc.ts";
 import { QUESTIONS } from "../data/Questions.ts";
 import type { Question } from "../data/Questions.ts";
+import { QUESTS } from "../data/Quests.ts";
+import type { Que } from "../data/Quests.ts";
+import { epstein_files, Inventory } from "../components/Inventory.ts";
 
 const interactButton = document.getElementById("interact") as HTMLButtonElement;
 const dialogueBox = document.getElementById("dialogue") as HTMLDivElement;
@@ -12,6 +15,7 @@ const dialogueText = document.getElementById("dialogue-text") as HTMLDivElement;
 const dialogueAnswers = document.getElementById("dialogue-answers") as HTMLDivElement;
 
 let interacting = false;
+let finished = false;
 
 function showLine(speaker: string, text: string) {
     dialogueName.textContent = speaker;
@@ -28,6 +32,7 @@ function closeDialogue() {
 
 
 let target: Entity | null = null;
+let p: Entity;
 
 // stanje kviza
 let npc: Npc | null = null;        // NPC, s katerim se pogovarjamo
@@ -36,6 +41,8 @@ let questionIndex = 0;
 let score = 0;
 let answered = false;              // ali je na trenutno vprašanje že odgovorjeno
 let answerButtons: HTMLButtonElement[] = [];
+
+let quest: Que[] = [];
 
 function addButton(label: string, onClick: () => void): HTMLButtonElement {
     const b = document.createElement("button");
@@ -48,9 +55,9 @@ function addButton(label: string, onClick: () => void): HTMLButtonElement {
     return b;
 }
 
-function startQuiz(n: Npc) {
+function startQuiz(n: Npc, quiz: Quiz) {
     npc = n;
-    questions = n.questionIds
+    questions = quiz.questionIds
         .map(id => QUESTIONS.find(q => q.id === id))
         .filter((q): q is Question => q !== undefined);
     questionIndex = 0;
@@ -59,10 +66,12 @@ function startQuiz(n: Npc) {
     dialogueAnswers.innerHTML = "";
     answerButtons = [];
 
-    if (n.solved) {
+    if (quiz.solved) {
         showLine(n.name, "Že si me premagal. Bravo!");
+        finished = true;
     } else if (questions.length === 0) {
         showLine(n.name, "Nimam vprašanj zate.");
+        finished = true;
     } else {
         showQuestion();
     }
@@ -106,21 +115,29 @@ function next() {
     if (questionIndex < questions.length) {
         showQuestion();
     } else {
-        finish();
+        finishQuiz();
     }
 }
 
-function finish() {
+function finishQuiz() {
+    if(!target){
+        return;
+    }
+    const quiz = target.getComponent(Quiz)!;
     if (!npc) { return; }
     dialogueAnswers.innerHTML = "";
     answerButtons = [];
     answered = false;
     if (score === questions.length) {
-        npc.solved = true;
+        quiz.solved = true;
         showLine(npc.name, `Odlično! ${score}/${questions.length}`);
+        epstein_files.push(npc.name);
+
     } else {
         showLine(npc.name, `Rezultat: ${score}/${questions.length}. Poskusi znova (E za zapiranje).`);
     }
+    //TODO: VFX
+    finished = true;
 }
 
 function interact() {
@@ -128,11 +145,59 @@ function interact() {
         return;
     }
     const n = target.getComponent(Npc);
-    if(!n){
-        return;   // interakcijski krog brez NPC-ja 
+    const quiz = target.getComponent(Quiz);
+    const quest = target.getComponent(Quest);
+    if(n && quiz){
+        startQuiz(n, quiz);
     }
-    interacting = true;
-    startQuiz(n);
+    else if(n && quest){
+        npc = n;
+        finished = true;
+        if(quest.completed){
+            showLine(npc.name, 'Hvala za tvojo pomoč');
+            return;
+        }
+        startQuest(npc, quest);
+        readQuest(npc, quest);
+        itemCheck(npc, p, quest);
+    }
+    else{
+        return;
+    }
+}
+
+function startQuest(npc: Npc, quest: Quest){
+    if(quest.questId !== null){
+        return;
+    }
+    const assign = QUESTS[Math.floor(Math.random() * QUESTS.length)];
+    quest.questId = assign.id;
+
+}
+
+function readQuest(npc: Npc, quest: Quest){
+    const q = QUESTS.find(x => x.id === quest.questId)!;
+    showLine(npc.name, q.text);
+}
+
+function itemCheck(npc: Npc, player: Entity, quest: Quest){
+    const pi = player.getComponent(Inventory)!;
+    const inv = pi.items;
+    const q = QUESTS.find(x => x.id === quest.questId)!;
+    const count = inv.get(q.item);
+    if(!count){ return; }
+    if(count >= q.amount){
+        inv.delete(q.item);
+        inv.set(q.item, count - q.amount);
+        finishQuest(npc, quest);
+    }
+}
+
+function finishQuest(npc: Npc, quest: Quest){
+    quest.completed = true;
+    showLine(npc.name, 'Hvala za tvojo pomoč');
+    epstein_files.push(npc.name);
+    //TODO: VFX
 }
 
 //cekiranje ce prtisnes tipko
@@ -150,8 +215,14 @@ window.addEventListener('keydown', (e) => {
         }
         //ce si v pogovoru ga zapres
         else{
-            closeDialogue();
-            interacting = false;
+            if(finished){
+                closeDialogue();
+                interacting = false;
+                finished = false;
+            }
+            else{
+                next();
+            }
         }
     }
 
@@ -167,6 +238,7 @@ interactButton.addEventListener('click', () => {
 export function handleInteraction(player: Entity, scene: Scene) {
     //poisce najblizji interaction bubble pa ga shran v target
     target = detectInteractions(player, scene);
+    p = player;
     //ce je kir npc v okolici se gumb pokaze ce ne se skrije
     if(target){
     // če se je igralec preselil k drugemu NPC-ju, zapremo star pogovor

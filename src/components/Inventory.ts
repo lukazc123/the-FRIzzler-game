@@ -4,3 +4,5 @@ export class Inventory {
         this.items = items;
     }
 }
+
+export const epstein_files: string[] = [];

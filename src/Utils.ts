@@ -56,6 +56,66 @@ export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1)) {
 
 
 /**
+ * Creates a sphere entity (radius 1, centered on its origin, like createCube).
+ * @param color color of the sphere's material
+ * @param segments number of subdivisions; more = smoother (min 3)
+ * @returns An entity with mesh and transform
+ */
+export async function createSphere(color?: vec4, segments = 32) {
+    const slices = Math.max(3, segments);
+    const stacks = Math.max(2, segments / 2 | 0);
+
+    const verts: number[] = [];
+    const idx: number[] = [];
+
+    for (let i = 0; i <= stacks; i++) {
+        const theta = (i / stacks) * Math.PI;
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        for (let j = 0; j <= slices; j++) {
+            const phi = (j / slices) * 2 * Math.PI;
+            const sinP = Math.sin(phi);
+            const cosP = Math.cos(phi);
+
+            const x = sinT * cosP;
+            const y = cosT;
+            const z = sinT * sinP;
+
+            verts.push(
+                x, y, z,
+                x, y, z,
+                j / slices, i / stacks,
+                -sinP, 0, cosP 
+            );
+        }
+    }
+
+    for (let i = 0; i < stacks; i++) {
+        for (let j = 0; j < slices; j++) {
+            const a = i * (slices + 1) + j;
+            const b = a + slices + 1;
+            idx.push(a, b, a + 1,   a + 1, b, b + 1);
+        }
+    }
+
+    const vertices = new Float32Array(verts);
+    const indices = new Uint32Array(idx);
+
+    const texture = await createTempTexture(color);
+    const material = new BasicMaterial(texture, color ?? vec4.fromValues(0.5, 1, 0, 1));
+
+    const sphere = new Entity();
+    const mesh = new Mesh();
+    mesh.addPrimitive(new Primitive(vertices, indices, material));
+    sphere.addComponent(mesh);
+    sphere.addComponent(new Transform(TransformType.Free));
+    return sphere;
+}
+
+
+
+/**
  * Creates a texture image of the size of 1 pixel.
  * The function returns a promise.
  * @param color color of the 1-pixel texture

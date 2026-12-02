@@ -15,7 +15,7 @@ function _createCameraBuffers(state: RenderState, cameraEntity: Entity) {
         return;
     }
 
-    let projectionViewMatricesSize = 2 * 16 * 4;
+    let projectionViewMatricesSize = 2 * 16 * 4 + 16;
     camera.cameraBuffer = state.device.createBuffer({
         size: projectionViewMatricesSize,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM

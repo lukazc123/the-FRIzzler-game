@@ -296,14 +296,14 @@ export function pickupItem(player: Entity, scene: Scene){
         }
         else{
             if(amount){
-                inv.set(pr.object, amount+1);
-                console.log("vec k 1");
+                inv.delete(pr.name);
+                inv.set(pr.name, amount+1);
             }
             else{
-                inv.set(pr.object, 1);
-                console.log("tocn 1");
+                inv.set(pr.name, 1);
             }
             scene.removeEntity(item);
+            //TODO: VFX
         }
     }
 }

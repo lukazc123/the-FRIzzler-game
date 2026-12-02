@@ -18,11 +18,13 @@ struct VertexOutput {
    @builtin(position) position: vec4f, 
    @location(0) uv: vec2f,
    @location(1) normal: vec3f,
+   @location(2) worldPos: vec3f,
 }
 
 struct Camera {
     view: mat4x4f,
-    projection: mat4x4f
+    projection: mat4x4f,
+    position: vec3f,
 }
 
 struct Model {
@@ -53,6 +55,7 @@ fn vertex(input:VertexInput) -> VertexOutput {
     output.position = position;
     output.uv = input.uv;
     output.normal = (model.normalMatrix * vec4f(input.normal, 0.0)).xyz;
+    output.worldPos = (model.matrix * vec4f(input.position, 1.0)).xyz;
     return output;
 }
 
@@ -68,6 +71,7 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
     output.position = camera.projection * camera.view * model.matrix * skin * vec4f(input.position, 1.0);
     output.uv = input.uv;
     output.normal = (model.normalMatrix * skin * vec4f(input.normal, 0.0)).xyz;
+    output.worldPos = (model.matrix * vec4f(input.position, 1.0)).xyz;
     return output;
 }
 
@@ -77,6 +81,9 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let N = normalize(input.normal);
     let L = normalize(-light.direction);
     let diffuse = max(dot(N, L), 0.0) * light.intensity;
+    let V = normalize(camera.position - input.worldPos);
+    let H = normalize(L + V);
+    let specular = pow(max(dot(N, H), 0.0), 32.0) * 0.5;   // 32 = shininess, 0.5 = strength
     let lighting = vec3f(light.ambient) + diffuse * light.color;
-    return vec4f(base.rgb * lighting, base.a);
+    return vec4f(base.rgb * lighting + specular * light.color, base.a);
 }

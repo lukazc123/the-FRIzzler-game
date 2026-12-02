@@ -45,10 +45,12 @@ export class InteractionBubble implements Component {
 
 export class PickupRange implements Component {
     radius: number;
+    name: string;
     object: collide;
     detect: collide[];
-    constructor(radius: number, object: collide, detect: collide[]){
+    constructor(radius: number, name: string, object: collide, detect: collide[]){
         this.radius = radius;
+        this.name = name;
         this.object = object;
         this.detect = detect;
     }
