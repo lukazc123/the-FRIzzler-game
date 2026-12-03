@@ -15,7 +15,7 @@ import { movePlayer } from "./systems/PlayerControlSystem.ts";
 import { pickupItem, updateCollisions } from "./systems/CollisionSystem.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import { applyGravity } from "./systems/GravitySystem.ts";
-import { handleInteraction } from "./systems/InteractionSystem.ts";
+import { handleInteraction, interacting } from "./systems/InteractionSystem.ts";
 import { moveCamera } from "./systems/CameraControlSystem.ts";
 import { woohoo } from "./systems/ItemSpinSystem.ts";
 
@@ -101,7 +101,7 @@ function update(timestamp: number) {
     const dt = (timestamp - lastTime) / 1000;
     lastTime = timestamp;
 
-    movePlayer(scene, input, dt);
+    if(!interacting){ movePlayer(scene, input, dt); };
     applyGravity(player, dt);
     animateScene(scene, dt);
     woohoo(scene);

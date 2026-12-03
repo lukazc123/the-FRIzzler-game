@@ -14,7 +14,7 @@ const dialogueName = document.getElementById("dialogue-name") as HTMLDivElement;
 const dialogueText = document.getElementById("dialogue-text") as HTMLDivElement;
 const dialogueAnswers = document.getElementById("dialogue-answers") as HTMLDivElement;
 
-let interacting = false;
+export let interacting = false;
 let finished = false;
 
 function showLine(speaker: string, text: string) {
