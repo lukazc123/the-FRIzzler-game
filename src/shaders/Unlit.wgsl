@@ -37,6 +37,7 @@ struct Light {
     intensity: f32,
     color: vec3f,
     ambient: f32,
+    viewProj: mat4x4f,
 }
 
 @group(0) @binding(0) var<uniform> camera: Camera;
@@ -46,6 +47,8 @@ struct Light {
 @group(2) @binding(2) var textureSampler: sampler;
 @group(3) @binding(0) var<storage, read> jointMatrices: array<mat4x4f>;
 @group(0) @binding(1) var<uniform> light: Light;
+@group(0) @binding(2) var shadowMap: texture_depth_2d;
+@group(0) @binding(3) var shadowSampler: sampler_comparison;
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -75,6 +78,24 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
     return output;
 }
 
+fn shadowFactor(worldPos: vec3f) -> f32 {
+    let lc = light.viewProj * vec4f(worldPos, 1.0);
+    let uv = vec2f(lc.x * 0.5 + 0.5, 0.5 - lc.y * 0.5);
+    let texel = 1.0 / 2048.0;
+
+    var sum = 0.0;
+    for (var x = -1; x <= 1; x++) {
+        for (var y = -1; y <= 1; y++) {
+            let off = vec2f(f32(x), f32(y)) * texel;
+            sum += textureSampleCompareLevel(shadowMap, shadowSampler, uv + off, lc.z);
+        }
+    }
+    sum = sum / 9.0;   // PCF 3x3: mehki robovi
+
+    let inside = uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0 && lc.z <= 1.0;
+    return select(1.0, sum, inside);
+}
+
 @fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let base = textureSample(baseTexture, textureSampler, input.uv);
@@ -84,6 +105,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let V = normalize(camera.position - input.worldPos);
     let H = normalize(L + V);
     let specular = pow(max(dot(N, H), 0.0), 32.0) * 0.5;   // 32 = shininess, 0.5 = strength
-    let lighting = vec3f(light.ambient) + diffuse * light.color;
-    return vec4f(base.rgb * lighting + specular * light.color, base.a);
+    let shadow = shadowFactor(input.worldPos);
+    let lighting = vec3f(light.ambient) + diffuse * shadow * light.color;
+    return vec4f(base.rgb * lighting + specular * shadow * light.color, base.a);
 }

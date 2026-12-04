@@ -8,6 +8,7 @@ import type { Entity } from "../Entity.ts";
 import type { RenderState } from "../RenderState.ts";
 import type { Scene } from "../Scene.ts";
 import shaderCode from "../shaders/Unlit.wgsl?raw";
+import shadowCode from "../shaders/Shadow.wgsl?raw";
 
 
 /**
@@ -27,6 +28,10 @@ export class UnlitRenderer {
     modelBindGroups: Map<Entity, GPUBindGroup> = new Map();
     materialBindGroups: Map<Material, GPUBindGroup> = new Map();
     skinBindGroups: Map<Entity, GPUBindGroup> = new Map();
+    shadowPipeline: GPURenderPipeline;
+    shadowBindGroup: GPUBindGroup;
+    shadowView: GPUTextureView;
+    shadowSampler: GPUSampler;
 
     constructor(
         scene: Scene,
@@ -52,6 +57,16 @@ export class UnlitRenderer {
                 binding: 1,
                 visibility: GPUShaderStage.FRAGMENT,
                 buffer: { type: 'uniform'}
+            },
+            {
+                binding: 2,
+                visibility: GPUShaderStage.FRAGMENT,
+                texture: { sampleType: 'depth', viewDimension: '2d' }
+            },
+            {
+                binding: 3,
+                visibility: GPUShaderStage.FRAGMENT,
+                sampler: { type: 'comparison' }
             }]
         });
 
@@ -98,6 +113,51 @@ export class UnlitRenderer {
                 visibility: GPUShaderStage.VERTEX,
                 buffer: { type: 'read-only-storage' }
             }]
+        });
+
+        const shadowTexture = renderState.device.createTexture({
+            label: 'shadowMap',
+            size: [2048, 2048],
+            format: 'depth32float',
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        });
+        this.shadowView = shadowTexture.createView();
+        this.shadowSampler = renderState.device.createSampler({
+            compare: 'less',
+            magFilter: 'linear',
+            minFilter: 'linear'
+        });
+
+        const shadowLightLayout = renderState.device.createBindGroupLayout({
+            label: 'ShadowLightLayout',
+            entries: [{
+                binding: 0,
+                visibility: GPUShaderStage.VERTEX,
+                buffer: { type: 'uniform' }
+            }]
+        });
+
+        const shadowModule = renderState.device.createShaderModule({ code: shadowCode });
+        this.shadowPipeline = renderState.device.createRenderPipeline({
+            label: 'ShadowPipeline',
+            layout: renderState.device.createPipelineLayout({
+                bindGroupLayouts: [shadowLightLayout, modelBindGroupLayout]
+            }),
+            vertex: {
+                module: shadowModule,
+                entryPoint: 'vertex',
+                buffers: [{
+                    arrayStride: 44,
+                    attributes: [{ shaderLocation: 0, format: 'float32x3', offset: 0 }]
+                }]
+            },
+            depthStencil: {
+                format: 'depth32float',
+                depthWriteEnabled: true,
+                depthCompare: 'less',
+                depthBias: 2,
+                depthBiasSlopeScale: 2.0
+            }
         });
 
         // Pipeline
@@ -214,14 +274,17 @@ export class UnlitRenderer {
 
         this.frameBindGroup = renderState.device.createBindGroup({
             layout: cameraBindGroupLayout,
-            entries: [{
-                binding: 0,
-                resource: cameraComponent.cameraBuffer
-            },
-            {
-                binding: 1,
-                resource: sun.lightBuffer
-            }]
+            entries: [
+                { binding: 0, resource: cameraComponent.cameraBuffer },
+                { binding: 1, resource: sun.lightBuffer },
+                { binding: 2, resource: this.shadowView },
+                { binding: 3, resource: this.shadowSampler }
+            ]
+        });
+
+        this.shadowBindGroup = renderState.device.createBindGroup({
+            layout: shadowLightLayout,
+            entries: [{ binding: 0, resource: sun.lightBuffer }]
         });
 
         for (const entity of scene.entities) {
@@ -274,6 +337,38 @@ export class UnlitRenderer {
                 }));
             }
         }
+    }
+
+    renderShadow(encoder: GPUCommandEncoder, scene: Scene) {
+        const pass = encoder.beginRenderPass({
+            colorAttachments: [],
+            depthStencilAttachment: {
+                view: this.shadowView,
+                depthClearValue: 1,
+                depthLoadOp: 'clear',
+                depthStoreOp: 'store'
+            }
+        });
+        pass.setPipeline(this.shadowPipeline);
+        pass.setBindGroup(0, this.shadowBindGroup);
+
+        for (const entity of scene.entities) {
+            const mesh = entity.getComponent(Mesh);
+            const modelBindGroup = this.modelBindGroups.get(entity);
+            if (!mesh || !modelBindGroup || entity.getComponent(Skin)) continue;
+
+            for (const primitive of mesh.getPrimitivesByMaterial(BasicMaterial) ?? []) {
+                if (!primitive.vertexBuffer || !primitive.indexBuffer) continue;
+                pass.setBindGroup(1, modelBindGroup);
+                pass.setVertexBuffer(0, primitive.vertexBuffer);
+                pass.setIndexBuffer(
+                    primitive.indexBuffer,
+                    primitive.indices instanceof Uint16Array ? 'uint16' : 'uint32'
+                );
+                pass.drawIndexed(primitive.indices.length);
+            }
+        }
+        pass.end();
     }
 
     /**

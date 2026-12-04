@@ -29,7 +29,7 @@ function _createLightBuffers(state: RenderState, entity: Entity) {
     }
 
     light.lightBuffer = state.device.createBuffer({
-        size: 32,
+        size: 96,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
     });
 }

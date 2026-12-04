@@ -43,6 +43,13 @@ export function __writeLightBuffer(state: RenderState, entity: Entity) {
         d[0], d[1], d[2], light.intensity,
         c[0], c[1], c[2], 0.25
     ]));
+
+    const center = vec3.fromValues(0, 0, 0);
+    const eye = vec3.scaleAndAdd(vec3.create(), center, d, -50);
+    const view = mat4.lookAt(mat4.create(), eye, center, vec3.fromValues(0, 1, 0));
+    const proj = mat4.orthoZO(mat4.create(), -40, 40, -40, 40, 0.1, 120);
+    const lightViewProj = mat4.multiply(mat4.create(), proj, view);
+    state.device.queue.writeBuffer(light.lightBuffer, 32, lightViewProj as Float32Array);
 }
 
 export function _writeTransformBuffer(state: RenderState, entity: Entity) {

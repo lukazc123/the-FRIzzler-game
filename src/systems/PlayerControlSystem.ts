@@ -33,6 +33,10 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
             nextLoc[2] += moveDir[2] * controller.speed * dt;
 
             transform.location = nextLoc;
+            const yaw = Math.atan2(moveDir[0], moveDir[2]);
+            const target = quat.fromEuler(quat.create(), 0, yaw * 180 / Math.PI, 0);
+            const t = 1 - Math.exp(-8 * dt);                       // - hitrost obračanja
+            transform.rotation = quat.slerp(quat.create(), transform.rotation, target, t);
         }
     }
 }

@@ -14,7 +14,7 @@ import { Inventory } from "./components/Inventory.ts";
 
 const ARENA = 25;
 export const pitch = (35 * Math.PI) / 180;
-    export const dist = 30;
+    export const dist = 25;
 
 async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number) {
     const wall = await createCube(vec4.fromValues(0.5, 0.5, 0.5, 1));
@@ -91,8 +91,7 @@ export async function createLevel(): Promise<Scene> {
     // top down camera
     const cameraEntity = new Entity();
     cameraEntity.name = "Camera";
-    const camera = new Camera(1, Math.PI / 3, 0.1, 100);
-    camera.setOrthographic(18)
+    const camera = new Camera(1, (35 * Math.PI) / 180, 0.1, 100);
 
     const ct = new Transform(TransformType.LookAt);
     ct.location = vec3.fromValues(0, dist * Math.sin(pitch), dist * Math.cos(pitch));

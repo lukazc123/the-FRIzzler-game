@@ -13,6 +13,8 @@ export function render(state: RenderState, scene: Scene) {
 
     const commandEncoder = state.device.createCommandEncoder();
 
+    state.unlitRenderer?.renderShadow(commandEncoder, scene);
+
     const renderPass = commandEncoder.beginRenderPass({
         colorAttachments: [{
             view: canvasTexture.createView(),
