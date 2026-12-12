@@ -106,14 +106,27 @@ export async function createLevel(): Promise<Scene> {
     // sun
     const sun = new Entity();
     sun.name = "Sun";
-    const light = new Light(LightType.Directional);
-    light.color = vec3.fromValues(1.0, 0.95, 0.85);
+    const sun_light = new Light(LightType.Directional);
+    sun_light.color = vec3.fromValues(1.0, 0.95, 0.85);
+    sun_light.intensity = 1.0;
     const st = new Transform(TransformType.Free);
-    const dir = vec3.normalize(vec3.create(), [0.5, -1, -0.5]);
-    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], dir);
-    sun.addComponent(light);
+    const sun_dir = vec3.normalize(vec3.create(), [0, -1, 0]);
+    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], sun_dir);
+    sun.addComponent(sun_light);
     sun.addComponent(st);
     scene.addEntity(sun);
+
+    // moon
+    /*const moon = new Entity();
+    moon.name = "Moon";
+    const moon_light = new Light(LightType.Directional);
+    moon_light.color = vec3.fromValues(0.55, 0.65, 1.0);
+    const mt = new Transform(TransformType.Free);
+    const moon_dir = vec3.normalize(vec3.create(), [0, -1, 0]);
+    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], moon_dir);
+    sun.addComponent(moon_light);
+    sun.addComponent(mt);
+    scene.addEntity(moon);*/
 
     return scene
 }

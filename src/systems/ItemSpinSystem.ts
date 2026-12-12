@@ -4,7 +4,7 @@ import { Entity } from "../Entity.ts";
 import type { Scene } from "../Scene.ts";
 import { quat, vec3 } from "gl-matrix";
 
-const FACTOR = 1.005;
+const FACTOR = 1.004;
 let up = true;
 
 function spin(scene: Scene){
