@@ -10,16 +10,23 @@ import { Light, LightType } from "./components/Light.ts";
 import { gui } from "./Gui.ts"; 
 import { Npc, Quiz, Quest } from "./components/Npc.ts";
 import { Inventory } from "./components/Inventory.ts";
-
+import { BasicMaterial, Material } from "./data/Material.ts";
 
 const ARENA = 25;
 export const pitch = (35 * Math.PI) / 180;
     export const dist = 25;
 
-async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number) {
-    const wall = await createCube(vec4.fromValues(0.5, 0.5, 0.5, 1));
-    wall.name = name;
+async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number, texture: string) {
+    const stone = await BasicMaterial.fromUrl("data/textures/" + texture);
     const wall_height = 1.5;
+    const wall = await createCube(
+        vec4.fromValues(0.5, 0.5, 0.5, 1),
+        stone,
+        vec3.fromValues(halfX, wall_height, halfZ)
+    );
+
+    wall.name = name;
+
     const t = wall.getComponent(Transform)!;
     t.location = vec3.fromValues(x, 0.5, z);
     t.scale = vec3.fromValues(halfX, wall_height, halfZ);
@@ -31,7 +38,8 @@ export async function createLevel(): Promise<Scene> {
     const scene = new Scene();
 
     // ground
-    const ground = await createCube(vec4.fromValues(0.3, 0.6, 0.3, 1));
+    const grass = await BasicMaterial.fromUrl("data/textures/grass.jpg");
+    const ground = await createCube(vec4.fromValues(0.3, 0.6, 0.3, 1), grass, vec3.fromValues(1, 1, 1), 1);
     ground.name = "Ground";
     const gt = ground.getComponent(Transform)!;
     gt.scale = vec3.fromValues(ARENA, 0.05, ARENA);
@@ -39,10 +47,10 @@ export async function createLevel(): Promise<Scene> {
     scene.addEntity(ground);
 
     // walls
-    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5); 
-    await addWall(scene, 'WallSouth', 0, (ARENA + 0.5), ARENA + 1, 0.5);
-    await addWall(scene, 'WallWest', -(ARENA + 0.5), 0, 0.5, ARENA);
-    await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA);
+    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5, "stonewall.jpg"); 
+    await addWall(scene, 'WallSouth', 0, (ARENA + 0.5), ARENA + 1, 0.5, "stonewall.jpg");
+    await addWall(scene, 'WallWest', -(ARENA + 0.5), 0, 0.5, ARENA, "stonewall.jpg");
+    await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA, "stonewall.jpg");
 
     // player
     const player = await createCube(vec4.fromValues(0.9, 0.2, 0.2, 1));

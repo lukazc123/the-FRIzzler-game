@@ -1,4 +1,4 @@
-import { vec4 } from "gl-matrix";
+import { vec3, vec4 } from "gl-matrix";
 import type { Component } from "./Component.ts";
 import { Mesh } from "./components/Mesh.ts";
 import { Transform, TransformType } from "./components/Transform.ts";
@@ -20,7 +20,7 @@ export type MaterialConstructor<T extends Material = Material> = new (...args: a
  * Creates a cube entity.
  * @returns An entity with mesh and transform
  */
-export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1)) {
+export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1), material?: BasicMaterial, scale: vec3 = vec3.fromValues(1, 1, 1), tileSize = 2) {
     const faces = [
         [[ 1,0,0], [0,0,-1], [0,1,0]],
         [[-1,0,0], [0,0, 1], [0,1,0]],
@@ -32,23 +32,26 @@ export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1)) {
     const v: number[] = [];
     const idx: number[] = [];
     faces.forEach(([n, t, b], f) => {
+        const sizeU = 2 * (Math.abs(t[0]) * scale[0] + Math.abs(t[1]) * scale[1] + Math.abs(t[2]) * scale[2]);
+        const sizeV = 2 * (Math.abs(b[0]) * scale[0] + Math.abs(b[1]) * scale[1] + Math.abs(b[2]) * scale[2]);
+        const repU = sizeU / tileSize;
+        const repV = sizeV / tileSize;
+
         for (const [s, r] of [[-1,-1], [1,-1], [1,1], [-1,1]]) {
             const pos = [0,1,2].map(i => n[i] + s * t[i] + r * b[i]);
-            v.push(...pos, ...n, (s + 1) / 2, (1 - r) / 2, ...t);
+            v.push(...pos, ...n, (s + 1) / 2 * repU, (1 - r) / 2 * repV, ...t);
         }
         const o = f * 4;
         idx.push(o, o+1, o+2, o, o+2, o+3);
     });
-    const vertices = new Float32Array(v);
-    const indices = new Uint32Array(idx);
-    
-    const texture = await createTempTexture(color);
-    const material = new BasicMaterial(texture, color);
 
+    material ??= new BasicMaterial(await createTempTexture(color), color);
+    
     const cube = new Entity();
     const mesh = new Mesh();
-    mesh.addPrimitive(new Primitive(vertices, indices, material));
+    mesh.addPrimitive(new Primitive(new Float32Array(v), new Uint32Array(idx), material));
     const transform = new Transform(TransformType.Free);
+    transform.scale = vec3.clone(scale);
     cube.addComponent(mesh);
     cube.addComponent(transform);
     return cube;
@@ -61,7 +64,7 @@ export async function createCube(color: vec4 = vec4.fromValues(1,1,1,1)) {
  * @param segments number of subdivisions; more = smoother (min 3)
  * @returns An entity with mesh and transform
  */
-export async function createSphere(color?: vec4, segments = 32) {
+export async function createSphere(color?: vec4, segments = 32, material?: BasicMaterial) {
     const slices = Math.max(3, segments);
     const stacks = Math.max(2, segments / 2 | 0);
 
@@ -103,7 +106,8 @@ export async function createSphere(color?: vec4, segments = 32) {
     const indices = new Uint32Array(idx);
 
     const texture = await createTempTexture(color);
-    const material = new BasicMaterial(texture, color ?? vec4.fromValues(0.5, 1, 0, 1));
+    material ??= new BasicMaterial(await createTempTexture(color), color);
+
 
     const sphere = new Entity();
     const mesh = new Mesh();
@@ -132,3 +136,8 @@ export async function createTempTexture(color?: vec4) {
     const bitmap = await createImageBitmap(texture);
     return bitmap;
 }
+
+/**
+ * load textures from url
+ */
+
