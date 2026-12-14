@@ -3,6 +3,7 @@ import { Camera } from "./components/Camera.ts"
 import { Transform, TransformType } from "./components/Transform.ts";
 import { Entity } from "./Entity.ts";
 import { Scene } from "./Scene.ts";
+import { createModel } from "./Model.ts";
 import { createCube, createSphere } from "./Utils.ts";
 import { PlayerController } from "./components/PlayerControl.ts";
 import { BoxCollider, InteractionBubble, PickupRange, SphereCollider } from "./components/Collider.ts";
@@ -11,6 +12,8 @@ import { gui } from "./Gui.ts";
 import { Npc, Quiz, Quest } from "./components/Npc.ts";
 import { Inventory } from "./components/Inventory.ts";
 import { BasicMaterial, Material } from "./data/Material.ts";
+import { playAnimation } from "./systems/AnimationSystem.ts";
+
 
 const ARENA = 25;
 export const pitch = (35 * Math.PI) / 180;
@@ -53,15 +56,17 @@ export async function createLevel(): Promise<Scene> {
     await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA, "stonewall.jpg");
 
     // player
-    const player = await createCube(vec4.fromValues(0.9, 0.2, 0.2, 1));
+    const player = await createModel(scene, "data/models/FRIZZLER5_idle+walk.glb");
     player.name = "Player";
     const pt = player.getComponent(Transform)!;
-    pt.scale = vec3.fromValues(0.5, 0.5, 0.5);
+    pt.scale = vec3.fromValues(1, 1, 1);
     pt.location = vec3.fromValues(0, 0.5, 0);
     player.addComponent(new PlayerController(8, 9, 0.003));
     player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.5));
     player.addComponent(new Inventory());
     scene.addEntity(player);
+    playAnimation(scene, player, "hoja");
+    
 
     // NPC
     const npc = await createCube(vec4.fromValues(0.2, 0.2, 0.9, 0.5));
