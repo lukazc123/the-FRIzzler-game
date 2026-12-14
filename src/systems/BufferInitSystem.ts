@@ -48,6 +48,7 @@ function _createSkinBuffer(state: RenderState, entity: Entity) {
 }
 
 function _createTransformBuffers(state: RenderState, entity: Entity) {
+    if (!entity.getComponent(Mesh)) return;
     const transform = entity.getComponent(Transform);
     if (!transform) {
         return;

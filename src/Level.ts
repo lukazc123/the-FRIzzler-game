@@ -65,7 +65,6 @@ export async function createLevel(): Promise<Scene> {
     player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.5));
     player.addComponent(new Inventory());
     scene.addEntity(player);
-    playAnimation(scene, player, "hoja");
     
 
     // NPC
