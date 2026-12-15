@@ -14,6 +14,7 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
         if (!controller || !transform) continue;
 
         const moveDir = vec3.create();
+        let sprint;
 
         if (input.pressedKey("KeyW") || input.pressedKey("ArrowUp")) { moveDir[2] -= 1;}
         if (input.pressedKey("KeyS") || input.pressedKey("ArrowDown")) { moveDir[2] += 1; }
@@ -24,13 +25,19 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
             controller.velocity = controller.jumpSpeed;
             controller.grounded = false;
         }
+        if(input.pressedKey("ShiftLeft")){
+            sprint = 1.5;
+        }
+        else{
+            sprint = 1;
+        }
 
         if (vec3.length(moveDir) > 0) {
             vec3.normalize(moveDir, moveDir);
 
             const nextLoc = vec3.clone(transform.location);
-            nextLoc[0] += moveDir[0] * controller.speed * dt;
-            nextLoc[2] += moveDir[2] * controller.speed * dt;
+            nextLoc[0] += moveDir[0] * controller.speed * sprint * dt;
+            nextLoc[2] += moveDir[2] * controller.speed * sprint * dt;
 
             transform.location = nextLoc;
             const yaw = Math.atan2(moveDir[0], moveDir[2]);

@@ -18,6 +18,7 @@ import { applyGravity } from "./systems/GravitySystem.ts";
 import { handleInteraction, interacting } from "./systems/InteractionSystem.ts";
 import { moveCamera } from "./systems/CameraControlSystem.ts";
 import { woohoo } from "./systems/ItemSpinSystem.ts";
+import { dayNightCycle } from "./systems/LightingSystem.ts";
 
 
 // ------ Create sample scene ------ //
@@ -114,6 +115,7 @@ function update(timestamp: number) {
     computeSkins(scene);
     updateBuffers(renderState, scene);
     render(renderState, scene);
+    dayNightCycle(scene);
 
     input.mouseReset(); // in case we use the mouse movements, this ensures that it restes every frame
     requestAnimationFrame(update);
