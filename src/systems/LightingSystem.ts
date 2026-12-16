@@ -4,30 +4,41 @@ import { Transform } from "../components/Transform.ts";
 import { Light } from "../components/Light.ts";
 import { quat, vec3 } from "gl-matrix";
 
-let time = 0.125;
+let time = 0.49;
 
-export function dayNightCycle(scene: Scene){
+export function dayNightCycle(scene: Scene, dt: number){
     const sun = scene.getEntityByName("Sun")!;
     const st = sun.getComponent(Transform)!;
     const sl = sun.getComponent(Light)!;
 
     const height = Math.sin(time * 2 * Math.PI);
-    const angle = time * 2 * Math.PI;
-    const dir = vec3.normalize(vec3.create(), [Math.cos(angle) * 0.5, -Math.sin(angle), -0.2]);
-    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], dir);
-    
-    if(time >= 0 && time <= 0.5){
-        if(height >= 0){
-            sl.intensity =  0.6 + 0.4 * height;
-            sl.color = vec3.lerp(vec3.create(), [1.0, 0.55, 0.3], [1.0, 0.95, 0.85], Math.sqrt(height));
-        }
+    const sunAngle = time * 2 * Math.PI;
+    const sunDir = vec3.normalize(vec3.create(), [Math.cos(sunAngle) * 0.5, -Math.sin(sunAngle), -0.2]);
+    st.rotation = quat.rotationTo(quat.create(), [0, 0, -1], sunDir);
+
+    const moon = scene.getEntityByName("Moon")!;
+    const mt = moon.getComponent(Transform)!;
+    const ml = moon.getComponent(Light)!;
+
+    const moonAngle = -time * 2 * Math.PI;
+    const moonDir = vec3.normalize(vec3.create(), [Math.cos(moonAngle) * 0.5, -Math.sin(moonAngle), -0.2])
+    mt.rotation = quat.rotationTo(quat.create(), [0, 0, -1], moonDir);
+
+    if(height >= 0){
+        sl.intensity =  0.6 + 0.4 * height;
+        sl.color = vec3.lerp(vec3.create(), [1.0, 0.55, 0.3], [1.0, 0.95, 0.85], Math.sqrt(height));
     }
     else{
-        sl.intensity = 0.2;
-        sl.color = [0.55, 0.65, 1.0];
+        if(sl.intensity > 0){
+            sl.intensity -= 0.01;
+        }
     }
+    if(time > 0.51){
+        sl.intensity = 0;
+    }
+    
 
 
-    time += 0.00001;
+    time += dt / 600;
     time = time % 1;
 }

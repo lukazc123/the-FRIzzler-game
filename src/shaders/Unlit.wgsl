@@ -25,6 +25,7 @@ struct Camera {
     view: mat4x4f,
     projection: mat4x4f,
     position: vec3f,
+    invViewProj: mat4x4f,
 }
 
 struct Model {
@@ -38,6 +39,11 @@ struct Light {
     color: vec3f,
     ambient: f32,
     viewProj: mat4x4f,
+}
+
+struct GBufferOutput {
+    @location(0) albedo: vec4f,
+    @location(1) normal: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> camera: Camera;
@@ -96,7 +102,7 @@ fn shadowFactor(worldPos: vec3f) -> f32 {
     return select(1.0, sum, inside);
 }
 
-@fragment
+/*@fragment
 fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let base = textureSample(baseTexture, textureSampler, input.uv);
     let N = normalize(input.normal);
@@ -108,4 +114,14 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
     let shadow = shadowFactor(input.worldPos);
     let lighting = vec3f(light.ambient) + diffuse * shadow * light.color;
     return vec4f(base.rgb * lighting + specular * shadow * light.color, base.a);
+}*/
+
+@fragment
+fn fragment(input: VertexOutput) -> GBufferOutput {
+    let base = textureSample(baseTexture, textureSampler, input.uv);
+    var g: GBufferOutput;
+    g.normal = vec4f(normalize(input.normal), 1.0);
+    g.albedo = vec4f(base.rgb, base.a);
+
+    return g;
 }

@@ -81,6 +81,7 @@ function resize() {
     }
     // Update the rendering textures
     renderState.updateRenderTextureSizes(width, height);
+    renderState.lightingRenderer?.rebuildBindGroup(renderState);
 }
 
 window.addEventListener('resize', (_) => resize());
@@ -105,7 +106,8 @@ function update(timestamp: number) {
     if(!interacting){ movePlayer(scene, input, dt); };
     applyGravity(player, dt);
     animateScene(scene, dt);
-    woohoo(scene);
+    woohoo(scene, dt);
+    dayNightCycle(scene, dt);
     computeTransforms(scene);
     updateCollisions(scene, player);
     handleInteraction(player, scene);
@@ -115,7 +117,6 @@ function update(timestamp: number) {
     computeSkins(scene);
     updateBuffers(renderState, scene);
     render(renderState, scene);
-    dayNightCycle(scene);
 
     input.mouseReset(); // in case we use the mouse movements, this ensures that it restes every frame
     requestAnimationFrame(update);

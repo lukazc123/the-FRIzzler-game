@@ -10,6 +10,9 @@ import type { Scene } from "../Scene.ts";
 export function render(state: RenderState, scene: Scene) {
     const canvasTexture = state.context.getCurrentTexture();
     const depthView = state.sceneDepthTexture.view;
+    const albedoView = state.sceneAlbedoTexture.view;
+    const normalView = state.sceneNormalsTexture.view;
+    
 
     const commandEncoder = state.device.createCommandEncoder();
 
@@ -17,14 +20,21 @@ export function render(state: RenderState, scene: Scene) {
 
     const renderPass = commandEncoder.beginRenderPass({
         colorAttachments: [{
-            view: canvasTexture.createView(),
+            view: albedoView,
             loadOp: 'clear',
             storeOp: 'store',
             clearValue: [0.3, 0.6, 0.8, 1.0]
-        }],
+        },
+        {
+            view: normalView,
+            loadOp: 'clear',
+            storeOp: 'store',
+            clearValue: [0, 0, 0, 0]
+        }
+    ],
         depthStencilAttachment: {
             view: depthView,
-            depthStoreOp: 'discard',
+            depthStoreOp: 'store',
             depthLoadOp: 'clear',
             depthClearValue: 1,
             depthReadOnly: false,
@@ -32,7 +42,19 @@ export function render(state: RenderState, scene: Scene) {
     });
 
     state.unlitRenderer?.render(renderPass, scene);
-
     renderPass.end();
+
+    const secondRenderPass = commandEncoder.beginRenderPass({
+        colorAttachments: [{
+            view: canvasTexture.createView(),
+            loadOp: 'clear',
+            storeOp: 'store',
+            clearValue: [0.3, 0.6, 0.8, 1.0]
+        }]
+    });
+
+    state.lightingRenderer?.render(secondRenderPass);
+    secondRenderPass.end();
+
     state.device.queue.submit([commandEncoder.finish()]);
 }

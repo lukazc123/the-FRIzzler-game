@@ -1,0 +1,69 @@
+struct Light {
+    direction: vec3f,
+    intensity: f32,
+    color: vec3f,
+    ambient: f32,
+    viewProj: mat4x4f,
+}
+
+struct Camera {
+    view: mat4x4f,
+    projection: mat4x4f,
+    position: vec3f,
+    invViewProj: mat4x4f,
+}
+
+@group(0) @binding(0) var<uniform> camera: Camera;
+@group(0) @binding(1) var<uniform> light: Light;
+@group(0) @binding(2) var albedoTex: texture_2d<f32>;
+@group(0) @binding(3) var normalTex: texture_2d<f32>;
+@group(0) @binding(4) var depthTex: texture_depth_2d;
+@group(0) @binding(5) var shadowMap: texture_depth_2d;
+@group(0) @binding(6) var shadowSampler: sampler_comparison;
+@group(0) @binding(7) var<uniform> moon: Light;
+
+@vertex
+fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+    let p = array(vec2f(-1, -1), vec2f(3, -1), vec2f(-1, 3));
+    return vec4f(p[i], 0, 1);
+}
+
+@fragment
+fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
+    let coord = vec2i(input.xy);
+    let depth = textureLoad(depthTex, coord, 0);
+
+    if(depth >= 1.0){
+        return vec4f(0.53, 0.81, 0.92, 1.0);
+    }
+
+    let albedo = textureLoad(albedoTex, coord, 0);
+    let N = normalize(textureLoad(normalTex, coord, 0).xyz);
+    let size = vec2f(textureDimensions(depthTex));
+    let uv = input.xy / size;
+    let ndc = vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, depth, 1.0);
+    let world = camera.invViewProj * ndc;
+    let worldPos = world.xyz / world.w;
+
+    let lightClip = light.viewProj * vec4f(worldPos, 1.0);
+    let proj = lightClip.xyz / lightClip.w;
+    let shadowUV = vec2f(proj.x * 0.5 + 0.5, 0.5 - proj.y * 0.5);
+    var shadow = 1.0;
+    
+    if (shadowUV.x >= 0.0 && shadowUV.x <= 1.0 &&
+        shadowUV.y >= 0.0 && shadowUV.y <= 1.0 && proj.z <= 1.0) {
+        shadow = textureSampleCompareLevel(shadowMap, shadowSampler, shadowUV, proj.z);
+    }
+
+    //sonce
+    let L = normalize(-light.direction);
+    let diffuse = max(dot(N, L), 0.0) * light.intensity * shadow;
+
+    //luna
+    let LM = normalize(-moon.direction);
+    let diffuseMoon = max(dot(N, LM), 0.0) * moon.intensity;
+    
+    let lighting = vec3f(moon.ambient) + diffuse * light.color + diffuseMoon * moon.color; 
+
+    return vec4f(albedo.rgb * lighting, albedo.a);
+}

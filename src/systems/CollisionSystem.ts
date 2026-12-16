@@ -289,7 +289,7 @@ export function pickupItem(player: Entity, scene: Scene){
         const dz = pz - position[2];
         const distance = dx*dx + dz*dz;
 
-        let amount = inv.get(pr.object);
+        let amount = inv.get(pr.name);
 
         if(distance >= (bubble_radius + radius) * (bubble_radius + radius)){
             continue;
