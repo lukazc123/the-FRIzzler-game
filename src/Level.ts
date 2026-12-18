@@ -13,6 +13,7 @@ import { Npc, Quiz, Quest } from "./components/Npc.ts";
 import { Inventory } from "./components/Inventory.ts";
 import { BasicMaterial, Material } from "./data/Material.ts";
 import { playAnimation } from "./systems/AnimationSystem.ts";
+import { pickRandomQuestionIds } from "./data/Questions.ts";
 
 
 const ARENA = 25;
@@ -76,7 +77,7 @@ export async function createLevel(): Promise<Scene> {
     npc.addComponent(new SphereCollider(1, "npc", ["world", "player"], 0.5));
     npc.addComponent(new InteractionBubble(3, "interaction", ["player"]));
     npc.addComponent(new Npc("turkmenistan", "James Janša 007"));
-    npc.addComponent(new Quiz(["q1", "q2", "q3"]));
+    npc.addComponent(new Quiz(pickRandomQuestionIds(3)));
     scene.addEntity(npc);
 
     // NPC2

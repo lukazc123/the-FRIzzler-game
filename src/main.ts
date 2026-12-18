@@ -19,6 +19,8 @@ import { handleInteraction, interacting } from "./systems/InteractionSystem.ts";
 import { moveCamera } from "./systems/CameraControlSystem.ts";
 import { woohoo } from "./systems/ItemSpinSystem.ts";
 import { dayNightCycle } from "./systems/LightingSystem.ts";
+import { drawDialog } from "./DialogueGui.ts";
+import { drawNpcCard } from "./NpcCard.ts";
 
 
 // ------ Create sample scene ------ //
@@ -115,6 +117,8 @@ function update(timestamp: number) {
     computeSkins(scene);
     updateBuffers(renderState, scene);
     render(renderState, scene);
+    drawDialog(dt);
+    drawNpcCard(scene, dt);
     dayNightCycle(scene);
 
     input.mouseReset(); // in case we use the mouse movements, this ensures that it restes every frame

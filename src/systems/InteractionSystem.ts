@@ -7,26 +7,19 @@ import type { Question } from "../data/Questions.ts";
 import { QUESTS } from "../data/Quests.ts";
 import type { Que } from "../data/Quests.ts";
 import { epstein_files, Inventory } from "../components/Inventory.ts";
+import { showDialog, hideDialog, isTextDone, skipText, hasChoices, getSelected, moveSelection, setChoiceColors } from "../DialogueGui.ts";
 
 const interactButton = document.getElementById("interact") as HTMLButtonElement;
-const dialogueBox = document.getElementById("dialogue") as HTMLDivElement;
-const dialogueName = document.getElementById("dialogue-name") as HTMLDivElement;
-const dialogueText = document.getElementById("dialogue-text") as HTMLDivElement;
-const dialogueAnswers = document.getElementById("dialogue-answers") as HTMLDivElement;
 
 export let interacting = false;
 let finished = false;
 
 function showLine(speaker: string, text: string) {
-    dialogueName.textContent = speaker;
-    dialogueText.textContent = text;
-    dialogueBox.hidden = false;
+    showDialog(speaker, text);
 }
 
 function closeDialogue() {
-    dialogueBox.hidden = true;
-    dialogueAnswers.innerHTML = "";
-    answerButtons = [];
+    hideDialog();
     npc = null;
 }
 
@@ -40,20 +33,10 @@ let questions: Question[] = [];
 let questionIndex = 0;
 let score = 0;
 let answered = false;              // ali je na trenutno vprašanje že odgovorjeno
-let answerButtons: HTMLButtonElement[] = [];
+let choiceOrder: number[] = [];
 
 let quest: Que[] = [];
 
-function addButton(label: string, onClick: () => void): HTMLButtonElement {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.addEventListener("click", () => {
-        onClick();
-        b.blur(); // da presledek ne sproži gumba še enkrat
-    });
-    dialogueAnswers.appendChild(b);
-    return b;
-}
 
 function startQuiz(n: Npc, quiz: Quiz) {
     npc = n;
@@ -63,8 +46,7 @@ function startQuiz(n: Npc, quiz: Quiz) {
     questionIndex = 0;
     score = 0;
     answered = false;
-    dialogueAnswers.innerHTML = "";
-    answerButtons = [];
+    
 
     if (quiz.solved) {
         showLine(n.name, "Že si me premagal. Bravo!");
@@ -81,17 +63,16 @@ function showQuestion() {
     const q = questions[questionIndex];
     if (!q || !npc) { return; }
     answered = false;
-    showLine(npc.name, `(${questionIndex + 1}/${questions.length}) ${q.text}`);
-    dialogueAnswers.innerHTML = "";
-    answerButtons = [];
 
     // premešamo vrstni red, da pravilni ni vedno na istem mestu
-    const order = q.answers.map((_, i) => i).sort(() => Math.random() - 0.5);
-    for (const i of order) {
-        const b = addButton(q.answers[i]!, () => answer(i, q));
-        b.dataset.index = String(i);   // izvirni indeks odgovora
-        answerButtons.push(b);
+    const order = q.answers.map((_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j]!, order[i]!];
     }
+    choiceOrder = order;
+
+    showDialog(npc.name, `(${questionIndex + 1}/${questions.length}) ${q.text}`, order.map(i => q.answers[i]!));
 }
 
 function answer(chosen: number, q: Question) {
@@ -99,14 +80,14 @@ function answer(chosen: number, q: Question) {
     answered = true;
     if (chosen === q.correct) { score++; }
 
-    for (const b of answerButtons) {
-        b.disabled = true;
-        const idx = Number(b.dataset.index);
-        if (idx === q.correct) { b.style.background = "#4caf50"; }
-        else if (idx === chosen) { b.style.background = "#e53935"; }
-    }
-    const last = questionIndex + 1 >= questions.length;
-    addButton(last ? "Konec (E)" : "Naprej (E)", next);
+    setChoiceColors(choiceOrder.map(i =>
+        i === q.correct ? "#2e9e44" : i === chosen ? "#d32f2f" : null));
+}
+
+function confirmChoice() {
+    const q = questions[questionIndex];
+    if (!q) { return; }
+    answer(choiceOrder[getSelected()]!, q);
 }
 
 function next() {
@@ -125,8 +106,7 @@ function finishQuiz() {
     }
     const quiz = target.getComponent(Quiz)!;
     if (!npc) { return; }
-    dialogueAnswers.innerHTML = "";
-    answerButtons = [];
+    
     answered = false;
     if (score === questions.length) {
         quiz.solved = true;
@@ -202,30 +182,30 @@ function finishQuest(npc: Npc, quest: Quest){
 
 //cekiranje ce prtisnes tipko
 window.addEventListener('keydown', (e) => {
-    //ce tiscis tipko se se zmer sam enkat izvede
-    if(e.repeat){
-        return;
-    }
-    // ce je tipka bla E pol klices interact()
-    if(e.code === "KeyE"){
-        //ce se nisi v pogovoru pol odpres pogovor
-        if(!interacting){
+    if (e.repeat) { return; }
+
+    if (e.code === "KeyE") {
+        if (!interacting) {
             interact();
             interacting = true;
-        }
-        //ce si v pogovoru ga zapres
-        else{
-            if(finished){
-                closeDialogue();
-                interacting = false;
-                finished = false;
-            }
-            else{
-                next();
-            }
+        } else if (!isTextDone()) {
+            skipText();                       // E med pisanjem pokaže vse besedilo
+        } else if (hasChoices() && !answered) {
+            confirmChoice();                  // potrdi izbrani odgovor
+        } else if (finished) {
+            closeDialogue();
+            interacting = false;
+            finished = false;
+        } else {
+            next();
         }
     }
 
+    // izbira odgovora z gor/dol
+    if (interacting && hasChoices() && !answered) {
+        if (e.code === "ArrowUp" || e.code === "KeyW") { moveSelection(-1); }
+        if (e.code === "ArrowDown" || e.code === "KeyS") { moveSelection(1); }
+    }
 });
 
 // resolva prtisk tipke
