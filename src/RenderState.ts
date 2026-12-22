@@ -1,4 +1,5 @@
-import type { UnlitRenderer } from "./renderers/UnlitRenderer.ts";
+import type { UnlitRenderer } from "./renderers/GeometryRenderer.ts";
+import type { LightingRenderer } from "./renderers/LightingRenderer.ts";
 
 
 /**
@@ -25,6 +26,9 @@ export class RenderState {
     // Textures
 
     sceneDepthTexture: RenderTexture;
+    sceneAlbedoTexture: RenderTexture;
+    sceneNormalsTexture: RenderTexture;
+
     imageTextures: Map<ImageBitmap, RenderTexture> = new Map();
     // NOTE: Only a single default sampler is used!
     // You will need to modify this if you want to use a different sampler for some textures.
@@ -33,7 +37,7 @@ export class RenderState {
     // Renderers
 
     unlitRenderer: UnlitRenderer | null = null;
-
+    lightingRenderer: LightingRenderer | null = null;
 
     constructor(device: GPUDevice, canvas: HTMLCanvasElement) {
         this.device = device;
@@ -59,10 +63,14 @@ export class RenderState {
             label: 'sceneDepthTexture',
             format: 'depth24plus',
             size: [this.canvas.width, this.canvas.height],
-            usage: GPUTextureUsage.RENDER_ATTACHMENT
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
         });
         const sceneDepthTextureview = sceneDepthTexture.createView();
         this.sceneDepthTexture = { texture: sceneDepthTexture, view: sceneDepthTextureview };
+
+
+        this.sceneAlbedoTexture = this.createRenderTexture('sceneAlbedoTexture', 'rgba8unorm', this.canvas.width, this.canvas.height);
+        this.sceneNormalsTexture = this.createRenderTexture('sceneNormalsTexture', 'rgba16float', this.canvas.width, this.canvas.height);
 
         this.sampler = this.device.createSampler({
             addressModeU: 'repeat',
@@ -113,14 +121,12 @@ export class RenderState {
      */
     updateRenderTextureSizes(width: number, height: number) {
         this.sceneDepthTexture.texture.destroy();
+        this.sceneAlbedoTexture.texture.destroy();
+        this.sceneNormalsTexture.texture.destroy();
 
-        this.sceneDepthTexture.texture = this.device.createTexture({
-            label: 'sceneDepthTexture',
-            format: 'depth24plus',
-            size: [width, height],
-            usage: GPUTextureUsage.RENDER_ATTACHMENT
-        });
-        this.sceneDepthTexture.view = this.sceneDepthTexture.texture.createView();
+        this.sceneDepthTexture  = this.createRenderTexture('sceneDepthTexture',  'depth24plus', width, height);
+        this.sceneAlbedoTexture = this.createRenderTexture('sceneAlbedoTexture', 'rgba8unorm',  width, height);
+        this.sceneNormalsTexture = this.createRenderTexture('sceneNormalsTexture', 'rgba16float', width, height);
 
         this.canvas.width = width;
         this.canvas.height = height;
@@ -130,4 +136,14 @@ export class RenderState {
             format: this.canvasFormat
         });
     }
+
+    private createRenderTexture(label: string, format: GPUTextureFormat, width: number, height: number): RenderTexture {
+    const texture = this.device.createTexture({
+        label,
+        format,
+        size: [width, height],
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+    });
+    return { texture, view: texture.createView() };
+}
 }

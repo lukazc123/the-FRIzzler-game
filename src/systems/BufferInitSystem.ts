@@ -15,7 +15,7 @@ function _createCameraBuffers(state: RenderState, cameraEntity: Entity) {
         return;
     }
 
-    let projectionViewMatricesSize = 2 * 16 * 4 + 16;
+    let projectionViewMatricesSize = 2 * 16 * 4 + 16 + 64;
     camera.cameraBuffer = state.device.createBuffer({
         size: projectionViewMatricesSize,
         usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.UNIFORM
@@ -48,7 +48,7 @@ function _createSkinBuffer(state: RenderState, entity: Entity) {
 }
 
 function _createTransformBuffers(state: RenderState, entity: Entity) {
-    if (!entity.getComponent(Mesh)) return;
+    //if (!entity.getComponent(Mesh)) return;
     const transform = entity.getComponent(Transform);
     if (!transform) {
         return;

@@ -20,12 +20,15 @@ export function _writeCameraBuffer(state: RenderState, entity: Entity) {
         console.warn("Error while writing buffers: Active camera does not have a transform! Ignoring...");
         return;
     }
-    const viewMatrix = transform.viewMatrix;
+    const viewMatrix = transform.viewMatrix!;
+    const viewProj = mat4.multiply(mat4.create(), camera.projection, viewMatrix);
+    const invViewProj = mat4.invert(mat4.create(), viewProj);
 
     if (camera.cameraBuffer) {
         state.device.queue.writeBuffer(camera.cameraBuffer, 0, viewMatrix);
         state.device.queue.writeBuffer(camera.cameraBuffer, 64, camera.projection);
         state.device.queue.writeBuffer(camera.cameraBuffer, 128, transform.location);
+        state.device.queue.writeBuffer(camera.cameraBuffer, 144, invViewProj);
     } else {
         console.warn("Camera buffer was not initialized! Ignoring...");
     }
