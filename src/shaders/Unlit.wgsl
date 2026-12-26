@@ -56,6 +56,7 @@ struct GBufferOutput {
 @group(0) @binding(2) var shadowMap: texture_depth_2d;
 @group(0) @binding(3) var shadowSampler: sampler_comparison;
 @group(2) @binding(3) var normalTexture: texture_2d<f32>;
+@group(2) @binding(4) var heightTexture: texture_2d<f32>;
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -119,12 +120,8 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
 
 @fragment
 fn fragment(input: VertexOutput) -> GBufferOutput {
-    let base = textureSample(baseTexture, textureSampler, input.uv);
-    let norm = textureSample(normalTexture, textureSampler, input.uv);
+    const layers= 12.0;
     var g: GBufferOutput;
-    let nx = (norm.x * 2) -1;
-    let ny = (norm.y * 2) -1;
-    let nz = (norm.z * 2) -1;
     let px = dpdx(input.worldPos);
     let py = dpdy(input.worldPos);
     let uvx = dpdx(input.uv);
@@ -135,6 +132,35 @@ fn fragment(input: VertexOutput) -> GBufferOutput {
     let B = normalize(r1 * uvx.y + r2 * uvy.y);
     let N = normalize(input.normal);
     let TBN = mat3x3(T, B, N);
+
+    let V = normalize(camera.position - input.worldPos);
+    var V_tg = V * TBN;
+    if(V_tg.z < 0.01){
+        V_tg.z = 0.01;
+    }
+    let P = (V_tg.xy / V_tg.z) * 0.1;
+    let x = P/layers;
+    
+    var uv = input.uv;
+    var ray = 0.0;
+    var surface = 1 - textureSample(heightTexture, textureSampler, input.uv).x;
+    var i = 0.0;
+    while(ray < surface){
+        if(i >= layers){
+            break;
+        }
+        uv -= x;
+        surface = 1 - textureSampleLevel(heightTexture, textureSampler, uv, 0.0).x;
+        ray += 1/layers;
+        i+=1;
+    }
+
+    let base = textureSample(baseTexture, textureSampler, uv);
+    let norm = textureSample(normalTexture, textureSampler, uv);
+    let nx = (norm.x * 2) -1;
+    let ny = 1 - (norm.y * 2);
+    let nz = (norm.z * 2) -1;
+
     g.normal = vec4f(normalize(TBN * vec3f(nx, ny, nz)), 1.0);
     g.albedo = vec4f(base.rgb, base.a);
 

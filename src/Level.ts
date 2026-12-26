@@ -20,8 +20,8 @@ const ARENA = 25;
 export const pitch = (35 * Math.PI) / 180;
     export const dist = 25;
 
-async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number, texture: string, normal: string) {
-    const stone = await BasicMaterial.fromUrl("data/textures/" + texture, undefined, "data/textures/" + normal);
+async function addWall(scene: Scene, name: string, x: number, z: number, halfX: number, halfZ: number, texture: string, normal: string, height: string) {
+    const stone = await BasicMaterial.fromUrl("data/textures/" + texture, undefined, "data/textures/" + normal, "data/textures/" + height);
     const wall_height = 1.5;
     const wall = await createCube(
         vec4.fromValues(0.5, 0.5, 0.5, 1),
@@ -42,7 +42,7 @@ export async function createLevel(): Promise<Scene> {
     const scene = new Scene();
 
     // ground
-    const grass = await BasicMaterial.fromUrl("data/textures/forrest_ground_01_diff_1k.jpg", undefined, "data/textures/forrest_ground_01_nor_gl_1k.jpg");
+    const grass = await BasicMaterial.fromUrl("data/textures/forrest_ground_01_diff_1k.jpg", undefined, "data/textures/forrest_ground_01_nor_gl_1k.jpg", undefined);
     const ground = await createCube(vec4.fromValues(0.3, 0.6, 0.3, 1), grass, vec3.fromValues(1, 1, 1), 1);
     ground.name = "Ground";
     const gt = ground.getComponent(Transform)!;
@@ -51,10 +51,10 @@ export async function createLevel(): Promise<Scene> {
     scene.addEntity(ground);
 
     // walls
-    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg"); 
-    await addWall(scene, 'WallSouth', 0, (ARENA + 0.5), ARENA + 1, 0.5, "red_brick_diff_1k.jpg","red_brick_nor_gl_1k.jpg");
-    await addWall(scene, 'WallWest', -(ARENA + 0.5), 0, 0.5, ARENA, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg");
-    await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg");
+    await addWall(scene, 'WallNorth', 0, -(ARENA + 0.5), ARENA + 1, 0.5, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg", "red_brick_disp_1k.jpg"); 
+    await addWall(scene, 'WallSouth', 0, (ARENA + 0.5), ARENA + 1, 0.5, "red_brick_diff_1k.jpg","red_brick_nor_gl_1k.jpg", "red_brick_disp_1k.jpg");
+    await addWall(scene, 'WallWest', -(ARENA + 0.5), 0, 0.5, ARENA, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg", "red_brick_disp_1k.jpg");
+    await addWall(scene, 'WallEast', (ARENA + 0.5), 0, 0.5, ARENA, "red_brick_diff_1k.jpg", "red_brick_nor_gl_1k.jpg", "red_brick_disp_1k.jpg");
 
     // player
     const player = await createModel(scene, "data/models/FRIZZLER5_idle+walk.glb");
@@ -63,7 +63,7 @@ export async function createLevel(): Promise<Scene> {
     pt.scale = vec3.fromValues(1, 1, 1);
     pt.location = vec3.fromValues(0, 0.5, 0);
     player.addComponent(new PlayerController(8, 9, 0, 20, true, 0.003));
-    player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.5));
+    player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.1));
     player.addComponent(new Inventory());
     scene.addEntity(player);
     

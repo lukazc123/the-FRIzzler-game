@@ -25,9 +25,11 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
                 const image = material.baseTexture;
                 material.normalTexture ??= await BasicMaterial.flatNormal();
                 const normal = material.normalTexture;
-                console.log(entity.name, material.baseTexture, material.normalTexture);
+                material.heightTexture ??= await BasicMaterial.flatHeight();
+                const height = material.heightTexture;
                 state.createImageTexture(image);
                 state.createImageTexture(normal);
+                state.createImageTexture(height);
             }
         }
     }

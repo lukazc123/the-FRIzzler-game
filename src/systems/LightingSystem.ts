@@ -4,7 +4,7 @@ import { Transform } from "../components/Transform.ts";
 import { Light } from "../components/Light.ts";
 import { quat, vec3 } from "gl-matrix";
 
-let time = 0.4;
+let time = 0.08;
 
 export function dayNightCycle(scene: Scene, dt: number){
     const sun = scene.getEntityByName("Sun")!;

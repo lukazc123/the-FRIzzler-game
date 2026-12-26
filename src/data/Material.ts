@@ -1,4 +1,5 @@
 import { vec4 } from "gl-matrix";
+import type { Image } from "../parsers/GLTFData.ts";
 
 /**
  * The structure that defines how mesh
@@ -19,12 +20,14 @@ export class BasicMaterial extends Material {
     baseTexture: ImageBitmap;
     baseColor: vec4;
     normalTexture: ImageBitmap;
+    heightTexture: ImageBitmap;
 
-    constructor(baseTexture: ImageBitmap, baseColor: vec4 = vec4.fromValues(1, 1, 1, 1), normalTexture: ImageBitmap) {
+    constructor(baseTexture: ImageBitmap, baseColor: vec4 = vec4.fromValues(1, 1, 1, 1), normalTexture: ImageBitmap, heightTexture: ImageBitmap) {
         super();
         this.baseTexture = baseTexture;
         this.baseColor = baseColor;
         this.normalTexture = normalTexture;
+        this.heightTexture = heightTexture;
     }
 
     private static images = new Map<string, Promise<ImageBitmap>>();
@@ -32,8 +35,14 @@ export class BasicMaterial extends Material {
     static flatNormal() {
         return BasicMaterial.flat ??= createImageBitmap(new ImageData(new Uint8ClampedArray([128, 128, 255, 255]), 1, 1));
     }
+    private static white: Promise<ImageBitmap> | null = null;
+    static flatHeight() {
+        return BasicMaterial.white ??= createImageBitmap(
+            new ImageData(new Uint8ClampedArray([255, 255, 255, 255]), 1, 1));
+    }
 
-    static async fromUrl(url: string, color = vec4.fromValues(1, 1, 1, 1), normalUrl?: string) {
+
+    static async fromUrl(url: string, color = vec4.fromValues(1, 1, 1, 1), normalUrl?: string, heightUrl?: string) {
         if (!BasicMaterial.images.has(url)) {
             BasicMaterial.images.set(url,
                 fetch(url).then(r => r.blob()).then(b => createImageBitmap(b)));
@@ -47,8 +56,21 @@ export class BasicMaterial extends Material {
             normal = BasicMaterial.images.get(normalUrl)!;
         }
         else{
-            normal = BasicMaterial.flat ??= createImageBitmap( new ImageData(new Uint8ClampedArray([128, 128, 255, 255]), 1, 1));
+            normal = this.flatNormal();
         }
-        return new BasicMaterial(await BasicMaterial.images.get(url)!, color, await normal);
+
+        let height;
+        if (heightUrl) {
+            if (!BasicMaterial.images.has(heightUrl)) {
+                BasicMaterial.images.set(heightUrl,
+                    fetch(heightUrl).then(r => r.blob()).then(b => createImageBitmap(b)));
+            }
+            height = BasicMaterial.images.get(heightUrl)!;
+        }
+        else{
+            height = this.flatHeight();
+        }
+        
+        return new BasicMaterial(await BasicMaterial.images.get(url)!, color, await normal, await height);
     }
 }
