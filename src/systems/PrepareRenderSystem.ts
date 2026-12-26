@@ -23,7 +23,11 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
             for (const primitive of primitives) {
                 const material = primitive.material as BasicMaterial;
                 const image = material.baseTexture;
+                material.normalTexture ??= await BasicMaterial.flatNormal();
+                const normal = material.normalTexture;
+                console.log(entity.name, material.baseTexture, material.normalTexture);
                 state.createImageTexture(image);
+                state.createImageTexture(normal);
             }
         }
     }

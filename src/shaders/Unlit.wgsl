@@ -55,6 +55,7 @@ struct GBufferOutput {
 @group(0) @binding(1) var<uniform> light: Light;
 @group(0) @binding(2) var shadowMap: texture_depth_2d;
 @group(0) @binding(3) var shadowSampler: sampler_comparison;
+@group(2) @binding(3) var normalTexture: texture_2d<f32>;
 
 @vertex
 fn vertex(input:VertexInput) -> VertexOutput {
@@ -80,7 +81,7 @@ fn vertexSkinned(input: SkinnedVertexInput) -> VertexOutput {
     output.position = camera.projection * camera.view * model.matrix * skin * vec4f(input.position, 1.0);
     output.uv = input.uv;
     output.normal = (model.normalMatrix * skin * vec4f(input.normal, 0.0)).xyz;
-    output.worldPos = (model.matrix * vec4f(input.position, 1.0)).xyz;
+    output.worldPos = (model.matrix * skin * vec4f(input.position, 1.0)).xyz;
     return output;
 }
 
@@ -119,8 +120,22 @@ fn fragment(input: VertexOutput) -> @location(0) vec4f {
 @fragment
 fn fragment(input: VertexOutput) -> GBufferOutput {
     let base = textureSample(baseTexture, textureSampler, input.uv);
+    let norm = textureSample(normalTexture, textureSampler, input.uv);
     var g: GBufferOutput;
-    g.normal = vec4f(normalize(input.normal), 1.0);
+    let nx = (norm.x * 2) -1;
+    let ny = (norm.y * 2) -1;
+    let nz = (norm.z * 2) -1;
+    let px = dpdx(input.worldPos);
+    let py = dpdy(input.worldPos);
+    let uvx = dpdx(input.uv);
+    let uvy = dpdy(input.uv);
+    let r1 = cross(py, input.normal);
+    let r2 = cross(input.normal, px);
+    let T = normalize(r1 * uvx.x + r2 * uvy.x);
+    let B = normalize(r1 * uvx.y + r2 * uvy.y);
+    let N = normalize(input.normal);
+    let TBN = mat3x3(T, B, N);
+    g.normal = vec4f(normalize(TBN * vec3f(nx, ny, nz)), 1.0);
     g.albedo = vec4f(base.rgb, base.a);
 
     return g;

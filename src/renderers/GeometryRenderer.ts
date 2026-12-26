@@ -92,6 +92,15 @@ export class UnlitRenderer {
                     sampler: {
                         type: 'non-filtering'
                     }
+                },
+                {
+                    binding: 3,
+                    visibility: GPUShaderStage.FRAGMENT,
+                    texture: {
+                        sampleType: 'unfilterable-float',
+                        viewDimension: '2d',
+                        multisampled: false
+                    }
                 }
             ]
         });
@@ -298,15 +307,17 @@ export class UnlitRenderer {
 
                     const materialBuffer = material.uniformBuffer;
                     const texture = renderState.getMaterialTexture(material.baseTexture);
-                    if (!texture) {
-                        throw Error("Material texture not initialized!");
+                    const normals = renderState.getMaterialTexture(material.normalTexture);
+                    if (!texture || !normals) {
+                        throw Error("Material or normals texture not initialized!");
                     }
                     const materialBindGroup = renderState.device.createBindGroup({
                         layout: materialBindGroupLayout,
                         entries: [
                             { binding: 0, resource: materialBuffer! },
                             { binding: 1, resource: texture.view },
-                            { binding: 2, resource: renderState.sampler }
+                            { binding: 2, resource: renderState.sampler },
+                            { binding: 3, resource: normals.view }
                         ]
                     });
 

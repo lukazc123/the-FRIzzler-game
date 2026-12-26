@@ -366,7 +366,7 @@ export class GLTFParser {
             material = await this.parseMaterial(primitive.material);
         } else {
             const bitmap = await createTempTexture();
-            material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1));
+            material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1), await BasicMaterial.flatNormal());
         }
 
         let skinVertices = null;
@@ -515,10 +515,11 @@ export class GLTFParser {
 
     async parseMaterial(index: number) {
         const bitmap = await createTempTexture();
+        const flat = await BasicMaterial.flatNormal();
 
         if (!this.data.materials) {
             console.warn("No materials found in GLTF");
-            return new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1));
+            return new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1), flat);
         }
 
         const materialSpec = this.data.materials[index];
@@ -526,7 +527,7 @@ export class GLTFParser {
             return this.materials.get(materialSpec)!;
         }
         
-        const material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1));
+        const material = new BasicMaterial(bitmap, vec4.fromValues(1, 1, 1, 1), flat);
         const pbrSpec = materialSpec.pbrMetallicRoughness;
         if (pbrSpec) {
             if (pbrSpec.baseColorFactor ) {
@@ -536,6 +537,10 @@ export class GLTFParser {
             if (pbrSpec.baseColorTexture) {
                 material.baseTexture = await this.parseTexture(pbrSpec.baseColorTexture.index);
             }
+        }
+
+        if (materialSpec.normalTexture) {
+            material.normalTexture = await this.parseTexture(materialSpec.normalTexture.index);
         }
 
         this.materials.set(materialSpec, material);
