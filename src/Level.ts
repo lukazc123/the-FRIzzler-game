@@ -63,7 +63,7 @@ export async function createLevel(): Promise<Scene> {
     pt.scale = vec3.fromValues(1, 1, 1);
     pt.location = vec3.fromValues(0, 0.5, 0);
     player.addComponent(new PlayerController(8, 9, 0, 20, true, 0.003));
-    player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.1));
+    player.addComponent(new SphereCollider(0.3, "player", ["world", "npc", "interaction", "item"], 0.5));
     player.addComponent(new Inventory());
     scene.addEntity(player);
     
@@ -97,7 +97,7 @@ export async function createLevel(): Promise<Scene> {
     item.name = "riba";
     const rt = item.getComponent(Transform)!;
     rt.scale = vec3.fromValues(0.2, 0.2, 0.2);
-    rt.location = vec3.fromValues(-5, 0.7, 5);
+    rt.location = vec3.fromValues(-5, 0.4, 5);
     item.addComponent(new PickupRange(0.7, "riba", "item", ["player"]));
     scene.addEntity(item);
 
