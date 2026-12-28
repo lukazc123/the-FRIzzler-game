@@ -8,6 +8,9 @@ import { playAnimation, pauseAnimation, resetAnimation } from "./AnimationSystem
 
 let wasMoving = false;
 
+let dash = 0.2;
+let cooldown = 0;
+
 export function movePlayer(scene: Scene, input: Input, dt: number) {
     const players = scene.getEntitiesByComponent(PlayerController);
 
@@ -19,6 +22,7 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
 
         const moveDir = vec3.create();
         let sprint;
+        let shift = false;
 
         if (input.pressedKey("KeyW") || input.pressedKey("ArrowUp")) { moveDir[2] -= 1;}
         if (input.pressedKey("KeyS") || input.pressedKey("ArrowDown")) { moveDir[2] += 1; }
@@ -45,12 +49,20 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
             controller.velocity = controller.jumpSpeed;
             controller.grounded = false;
         }
+        sprint = 1;
         if(input.pressedKey("ShiftLeft")){
             sprint = 1.5;
         }
-        else{
-            sprint = 1;
+        if(input.pressedKey("KeyF") && dash <= 0 && cooldown <= 0){
+            dash = 0.3;
+            cooldown = 5;
         }
+        if(dash > 0){
+            sprint = 2.5;
+            dash -= dt;
+        }
+
+        cooldown = Math.max(0, cooldown - dt);
 
         if (vec3.length(moveDir) > 0) {
             vec3.normalize(moveDir, moveDir);
