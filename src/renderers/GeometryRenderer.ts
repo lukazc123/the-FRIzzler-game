@@ -82,7 +82,7 @@ export class UnlitRenderer {
                     binding: 1,
                     visibility: GPUShaderStage.FRAGMENT,
                     texture: {
-                        sampleType: 'unfilterable-float',
+                        sampleType: 'float',
                         viewDimension: '2d',
                         multisampled: false
                     }
@@ -91,14 +91,14 @@ export class UnlitRenderer {
                     binding: 2,
                     visibility: GPUShaderStage.FRAGMENT,
                     sampler: {
-                        type: 'non-filtering'
+                        type: 'filtering'
                     }
                 },
                 {
                     binding: 3,
                     visibility: GPUShaderStage.FRAGMENT,
                     texture: {
-                        sampleType: 'unfilterable-float',
+                        sampleType: 'float',
                         viewDimension: '2d',
                         multisampled: false
                     }
@@ -107,7 +107,7 @@ export class UnlitRenderer {
                     binding: 4,
                     visibility: GPUShaderStage.FRAGMENT,
                     texture: {
-                        sampleType: 'unfilterable-float',
+                        sampleType: 'float',
                         viewDimension: '2d',
                         multisampled: false
                     }

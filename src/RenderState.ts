@@ -1,5 +1,6 @@
 import type { UnlitRenderer } from "./renderers/GeometryRenderer.ts";
 import type { LightingRenderer } from "./renderers/LightingRenderer.ts";
+import { generateMipmaps } from "./Mipmaps.ts";
 
 
 /**
@@ -74,7 +75,11 @@ export class RenderState {
 
         this.sampler = this.device.createSampler({
             addressModeU: 'repeat',
-            addressModeV: 'repeat'
+            addressModeV: 'repeat',
+            magFilter: 'linear',
+            minFilter: 'linear',
+            mipmapFilter: 'linear',
+            maxAnisotropy: 4
         });
     }
 
@@ -87,19 +92,23 @@ export class RenderState {
         if (this.imageTextures.has(image)) {
             return;
         }
+
+        let mipmapLevels = Math.floor(Math.log2(Math.max(image.width, image.height))) + 1;
         
         const texture = this.device.createTexture({
             format: 'rgba8unorm',
             size: [image.width, image.height],
+            mipLevelCount: mipmapLevels,
             usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT
         });
         const view = texture.createView();
         this.imageTextures.set(image, { texture, view });
         this.device.queue.copyExternalImageToTexture(
             { source: image },
-            { texture },
+            { texture, mipLevel: 0 },
             [image.width, image.height]
         );
+        generateMipmaps(this.device, texture);
     }
 
     /**
