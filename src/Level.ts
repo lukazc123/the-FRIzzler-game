@@ -64,7 +64,7 @@ export async function createLevel(): Promise<Scene> {
     pt.scale = vec3.fromValues(1, 1, 1);
     pt.location = vec3.fromValues(0, 0.5, 0);
     player.addComponent(new PlayerController(8, 9, 0, 20, true, 0.003));
-    player.addComponent(new SphereCollider(0.3, "player", ["world", "npc", "interaction", "item"], 0.5));
+    player.addComponent(new SphereCollider(0.3, "player", ["world", "npc", "interaction", "item"], 0.05));
     player.addComponent(new Inventory());
     scene.addEntity(player);
     playAnimation(scene, player, "NlaTrack");
