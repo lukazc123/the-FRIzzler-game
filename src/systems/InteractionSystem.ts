@@ -8,6 +8,8 @@ import { QUESTS } from "../data/Quests.ts";
 import type { Que } from "../data/Quests.ts";
 import { epstein_files, Inventory } from "../components/Inventory.ts";
 import { showDialog, hideDialog, isTextDone, skipText, hasChoices, getSelected, moveSelection, setChoiceColors } from "../DialogueGui.ts";
+import { playLevelUp } from "./LevelUpSystem.ts";
+import { playSound } from "../Sound.ts";
 
 const interactButton = document.getElementById("interact") as HTMLButtonElement;
 
@@ -78,7 +80,8 @@ function showQuestion() {
 function answer(chosen: number, q: Question) {
     if (answered) { return; }
     answered = true;
-    if (chosen === q.correct) { score++; }
+    if (chosen === q.correct) { score++; playSound("correct.mp3"); }
+    else { playSound("wrong.mp3"); }
 
     setChoiceColors(choiceOrder.map(i =>
         i === q.correct ? "#2e9e44" : i === chosen ? "#d32f2f" : null));
@@ -110,13 +113,14 @@ function finishQuiz() {
     answered = false;
     if (score === questions.length) {
         quiz.solved = true;
+        playSound("success.mp3")
+        playLevelUp();
         showLine(npc.name, `Odlično! ${score}/${questions.length}`);
         epstein_files.push(npc.name);
 
     } else {
         showLine(npc.name, `Rezultat: ${score}/${questions.length}. Poskusi znova (E za zapiranje).`);
     }
-    //TODO: VFX
     finished = true;
 }
 
@@ -177,7 +181,8 @@ function finishQuest(npc: Npc, quest: Quest){
     quest.completed = true;
     showLine(npc.name, 'Hvala za tvojo pomoč');
     epstein_files.push(npc.name);
-    //TODO: VFX
+    playSound("success.mp3")
+    playLevelUp();
 }
 
 //cekiranje ce prtisnes tipko

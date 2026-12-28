@@ -29,6 +29,7 @@ export class UnlitRenderer {
     materialBindGroups: Map<Material, GPUBindGroup> = new Map();
     skinBindGroups: Map<Entity, GPUBindGroup> = new Map();
     shadowPipeline: GPURenderPipeline;
+    shadowSkinnedPipeline: GPURenderPipeline;
     shadowBindGroup: GPUBindGroup;
     shadowView: GPUTextureView;
     shadowSampler: GPUSampler;
@@ -158,6 +159,37 @@ export class UnlitRenderer {
                     arrayStride: 44,
                     attributes: [{ shaderLocation: 0, format: 'float32x3', offset: 0 }]
                 }]
+            },
+            depthStencil: {
+                format: 'depth32float',
+                depthWriteEnabled: true,
+                depthCompare: 'less',
+                depthBias: 2,
+                depthBiasSlopeScale: 2.0
+            }
+        });
+
+        this.shadowSkinnedPipeline = renderState.device.createRenderPipeline({
+            label: 'ShadowSkinnedPipeline',
+            layout: renderState.device.createPipelineLayout({
+                bindGroupLayouts: [shadowLightLayout, modelBindGroupLayout, skinBindGroupLayout]
+            }),
+            vertex: {
+                module: shadowModule,
+                entryPoint: 'vertexSkinned',
+                buffers: [
+                    {
+                        arrayStride: 44,
+                        attributes: [{ shaderLocation: 0, format: 'float32x3', offset: 0 }]
+                    },
+                    {
+                        arrayStride: 32,
+                        attributes: [
+                            { shaderLocation: 4, format: 'uint32x4', offset: 0 },
+                            { shaderLocation: 5, format: 'float32x4', offset: 16 },
+                        ]
+                    }
+                ]
             },
             depthStencil: {
                 format: 'depth32float',
@@ -362,10 +394,22 @@ export class UnlitRenderer {
         for (const entity of scene.entities) {
             const mesh = entity.getComponent(Mesh);
             const modelBindGroup = this.modelBindGroups.get(entity);
-            if (!mesh || !modelBindGroup || entity.getComponent(Skin)) continue;
+            if (!mesh || !modelBindGroup) continue;
+
+            const skin = entity.getComponent(Skin);
+            const skinBindGroup = this.skinBindGroups.get(entity);
 
             for (const primitive of mesh.getPrimitivesByMaterial(BasicMaterial) ?? []) {
                 if (!primitive.vertexBuffer || !primitive.indexBuffer) continue;
+
+                if (skin && skinBindGroup && primitive.skinVertexBuffer) {
+                    pass.setPipeline(this.shadowSkinnedPipeline);
+                    pass.setBindGroup(2, skinBindGroup);
+                    pass.setVertexBuffer(1, primitive.skinVertexBuffer);
+                } else {
+                    pass.setPipeline(this.shadowPipeline);
+                }
+
                 pass.setBindGroup(1, modelBindGroup);
                 pass.setVertexBuffer(0, primitive.vertexBuffer);
                 pass.setIndexBuffer(

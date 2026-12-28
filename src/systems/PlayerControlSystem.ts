@@ -3,6 +3,10 @@ import { PlayerController } from "../components/PlayerControl.ts";
 import { Transform } from "../components/Transform.ts";
 import { Input } from "../Input.ts";
 import { Scene } from "../Scene.ts";
+import { playAnimation, pauseAnimation, resetAnimation } from "./AnimationSystem.ts";
+
+
+let wasMoving = false;
 
 export function movePlayer(scene: Scene, input: Input, dt: number) {
     const players = scene.getEntitiesByComponent(PlayerController);
@@ -20,6 +24,22 @@ export function movePlayer(scene: Scene, input: Input, dt: number) {
         if (input.pressedKey("KeyS") || input.pressedKey("ArrowDown")) { moveDir[2] += 1; }
         if (input.pressedKey("KeyA") || input.pressedKey("ArrowLeft")) { moveDir[0] -= 1; }
         if (input.pressedKey("KeyD") || input.pressedKey("ArrowRight")) { moveDir[0] += 1; }
+
+        /*
+        const moving = vec3.length(moveDir) > 0;
+        if (moving !== wasMoving) {
+            if (moving) {
+                pauseAnimation(scene, player, "NlaTrack");
+                playAnimation(scene, player, "hoja");
+            } else {
+                pauseAnimation(scene, player, "hoja");
+                resetAnimation(scene, player, "hoja");
+                playAnimation(scene, player, "NlaTrack");
+            }
+            wasMoving = moving;
+        }
+        */
+
         // space za skoct ampak sam ce je player na tleh
         if (input.pressedKey("Space") && controller.grounded){
             controller.velocity = controller.jumpSpeed;

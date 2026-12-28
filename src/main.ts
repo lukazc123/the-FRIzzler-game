@@ -21,6 +21,7 @@ import { woohoo } from "./systems/ItemSpinSystem.ts";
 import { dayNightCycle } from "./systems/LightingSystem.ts";
 import { drawDialog } from "./DialogueGui.ts";
 import { drawNpcCard } from "./NpcCard.ts";
+import { updateLevelUp } from "./systems/LevelUpSystem.ts";
 
 
 // ------ Create sample scene ------ //
@@ -110,6 +111,7 @@ function update(timestamp: number) {
     animateScene(scene, dt);
     woohoo(scene, dt);
     dayNightCycle(scene, dt);
+    updateLevelUp(scene, player, dt);
     computeTransforms(scene);
     updateCollisions(scene, player);
     handleInteraction(player, scene);

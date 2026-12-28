@@ -5,6 +5,7 @@ import { mat4, vec3 } from "gl-matrix";
 import { BoxCollider, SphereCollider, InteractionBubble, PickupRange } from "../components/Collider.ts";
 import { PlayerController } from "../components/PlayerControl.ts";
 import { Inventory } from "../components/Inventory.ts";
+import { playSound } from "../Sound.ts";
 
 
 export function getGroundHeight(x: number, z: number){
@@ -262,7 +263,7 @@ export function pickupItem(player: Entity, scene: Scene){
     let pz = location[2];
 
     const pbot = py - height;
-    const ptop = py + height;
+    const ptop = py + 1.5;
 
     const items = scene.getEntitiesByComponent(PickupRange);
 
@@ -303,7 +304,7 @@ export function pickupItem(player: Entity, scene: Scene){
                 inv.set(pr.name, 1);
             }
             scene.removeEntity(item);
-            //TODO: VFX
+            playSound("pickup.mp3")
         }
     }
 }

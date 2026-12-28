@@ -14,6 +14,7 @@ import { Inventory } from "./components/Inventory.ts";
 import { BasicMaterial, Material } from "./data/Material.ts";
 import { playAnimation } from "./systems/AnimationSystem.ts";
 import { pickRandomQuestionIds } from "./data/Questions.ts";
+import { FxPart, SPARKS } from "./systems/LevelUpSystem.ts";
 
 
 const ARENA = 25;
@@ -66,6 +67,7 @@ export async function createLevel(): Promise<Scene> {
     player.addComponent(new SphereCollider(0.5, "player", ["world", "npc", "interaction", "item"], 0.1));
     player.addComponent(new Inventory());
     scene.addEntity(player);
+    playAnimation(scene, player, "NlaTrack");
     
 
     // NPC
@@ -141,6 +143,25 @@ export async function createLevel(): Promise<Scene> {
     moon.addComponent(moon_light);
     moon.addComponent(mt);
     scene.addEntity(moon);
+
+    // level-up efekt (vnaprej ustvarjene entitete, skrite pod tlemi)
+    const gold = vec4.fromValues(1.0, 0.85, 0.25, 1);
+
+    const disc = await createSphere(gold);
+    disc.name = "FxDisc";
+    disc.getComponent(Transform)!.location = vec3.fromValues(0, -50, 0);
+    disc.addComponent(new FxPart("disc"));
+    scene.addEntity(disc);
+
+    for (let i = 0; i < SPARKS; i++) {
+        const spark = await createCube(gold);
+        spark.name = "FxSpark" + i;
+        const st = spark.getComponent(Transform)!;
+        st.location = vec3.fromValues(0, -50, 0);
+        st.scale = vec3.fromValues(0.001, 0.001, 0.001);
+        spark.addComponent(new FxPart("spark", i));
+        scene.addEntity(spark);
+    }
 
     return scene
 }
