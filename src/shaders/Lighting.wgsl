@@ -34,7 +34,7 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
     let depth = textureLoad(depthTex, coord, 0);
 
     if(depth >= 1.0){
-        return vec4f(0.53, 0.81, 0.92, 1.0);
+        return vec4f(pow(vec3f(0.53, 0.81, 0.92), vec3f(2.2)), 1.0);
     }
 
     let albedo = textureLoad(albedoTex, coord, 0);
@@ -65,5 +65,6 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
     
     let lighting = vec3f(moon.ambient) + diffuse * light.color + diffuseMoon * moon.color; 
 
-    return vec4f(albedo.rgb * lighting, albedo.a);
+    return vec4f(pow(albedo.rgb, vec3f(2.2)) * lighting, albedo.a);
+
 }

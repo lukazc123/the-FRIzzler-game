@@ -46,7 +46,7 @@ export function render(state: RenderState, scene: Scene) {
 
     const secondRenderPass = commandEncoder.beginRenderPass({
         colorAttachments: [{
-            view: canvasTexture.createView(),
+            view: state.sceneColorTexture.view,
             loadOp: 'clear',
             storeOp: 'store',
             clearValue: [0.3, 0.6, 0.8, 1.0]
@@ -55,6 +55,18 @@ export function render(state: RenderState, scene: Scene) {
 
     state.lightingRenderer?.render(secondRenderPass);
     secondRenderPass.end();
+
+    const postPass = commandEncoder.beginRenderPass({
+        colorAttachments: [{
+            view: canvasTexture.createView(),
+            loadOp: 'clear',
+            storeOp: 'store',
+            clearValue: [0, 0, 0, 1]
+        }]
+    });
+
+    state.postRenderer?.render(postPass);
+    postPass.end();
 
     state.device.queue.submit([commandEncoder.finish()]);
 }

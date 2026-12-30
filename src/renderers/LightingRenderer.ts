@@ -51,7 +51,7 @@ export class LightingRenderer {
             label: 'LightingPipeline',
             layout: device.createPipelineLayout({ bindGroupLayouts: [this.layout] }),
             vertex: { module, entryPoint: 'vertex' },
-            fragment: { module, entryPoint: 'fragment', targets: [{ format: renderState.canvasFormat }] }
+            fragment: { module, entryPoint: 'fragment', targets: [{ format: 'rgba16float' }] }
             // no depthStencil
         });
 
