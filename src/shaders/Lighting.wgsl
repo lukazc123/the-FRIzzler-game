@@ -32,9 +32,11 @@ fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
 fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
     let coord = vec2i(input.xy);
     let depth = textureLoad(depthTex, coord, 0);
+    let day = mix(0.05, 1.0, clamp(light.intensity, 0.0, 1.0));
+    let fogColor = pow(vec3f(0.63, 0.81, 0.92), vec3f(2.2)) * day;
 
     if(depth >= 1.0){
-        return vec4f(pow(vec3f(0.53, 0.81, 0.92), vec3f(2.2)), 1.0);
+        return vec4f(fogColor, 1.0);
     }
 
     let albedo = textureLoad(albedoTex, coord, 0);
@@ -65,6 +67,12 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
     
     let lighting = vec3f(moon.ambient) + diffuse * light.color + diffuseMoon * moon.color; 
 
-    return vec4f(pow(albedo.rgb, vec3f(2.2)) * lighting, albedo.a);
+    let color = pow(albedo.rgb, vec3f(2.2)) * lighting;
+    let fogStart = 17.0;
+    let fogDensity = 0.03;
+    let dist = max(distance(camera.position, worldPos) - fogStart, 0.0);
+    let fog = 1.0 - exp(-(fogDensity * dist)*(fogDensity * dist));
+
+    return vec4f(mix(color, fogColor, fog), albedo.a);
 
 }
