@@ -25,24 +25,16 @@ export function dayNightCycle(scene: Scene, dt: number){
     mt.rotation = quat.rotationTo(quat.create(), [0, 0, -1], moonDir);
 
     if(height >= 0){
-        sl.intensity = height;
         sl.color = vec3.lerp(vec3.create(), [1.0, 0.55, 0.3], [1.0, 0.95, 0.85], Math.sqrt(height));
+        sl.intensity = height;
     }
-    else{
-        if(sl.intensity > 0){
-            sl.intensity -= 0.01;
-        }
+    if(time >= 0.5){
+        ml.intensity = -height / 3;
     }
-    if(time > 0.51){
-        sl.intensity = 0;
-        ml.intensity = 0.2;
-    }
-    if(time < 0.51){
-        ml.intensity = 0;
-    }
+
     
 
 
-    time += dt / 60;
+    time += dt / 600;
     time = time % 1;
 }

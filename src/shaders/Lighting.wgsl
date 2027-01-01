@@ -70,9 +70,7 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
     let HM = normalize(LM + V);
     let specularMoon = pow(max(dot(N, HM), 0.0), 32.0) * 0.8;
 
-<<<<<<< HEAD
-    return vec4f(albedo.rgb * (vec3f(moon.ambient) + ((diffuse + specular) * light.color * light.intensity) + (diffuseMoon + specularMoon) * moon.color * moon.intensity), albedo.a);
-=======
+    let lighting = (vec3f(moon.ambient) + ((diffuse + specular) * light.color * light.intensity) + (diffuseMoon + specularMoon) * moon.color * moon.intensity);
     let color = pow(albedo.rgb, vec3f(2.2)) * lighting;
     let fogStart = 17.0;
     let fogDensity = 0.03;
@@ -81,5 +79,4 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
 
     return vec4f(mix(color, fogColor, fog), albedo.a);
 
->>>>>>> 8844656fbc660d8a8ff3e484b353fd2fb31d7db4
 }

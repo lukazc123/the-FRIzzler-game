@@ -136,7 +136,7 @@ export async function createLevel(): Promise<Scene> {
     moon.name = "Moon";
     const moon_light = new Light(LightType.Directional);
     moon_light.color = vec3.fromValues(0.55, 0.65, 1.0);
-    moon_light.intensity = 0.3;
+    moon_light.intensity = 0;
     const mt = new Transform(TransformType.Free);
     const moon_dir = vec3.normalize(vec3.create(), [0, 1, 0]);
     mt.rotation = quat.rotationTo(quat.create(), [0, 0, -1], moon_dir);
