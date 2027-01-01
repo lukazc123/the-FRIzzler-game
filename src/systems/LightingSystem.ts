@@ -4,7 +4,7 @@ import { Transform } from "../components/Transform.ts";
 import { Light } from "../components/Light.ts";
 import { quat, vec3 } from "gl-matrix";
 
-let time = 0.08;
+let time = 0.4;
 
 export function dayNightCycle(scene: Scene, dt: number){
     const sun = scene.getEntityByName("Sun")!;
@@ -25,7 +25,7 @@ export function dayNightCycle(scene: Scene, dt: number){
     mt.rotation = quat.rotationTo(quat.create(), [0, 0, -1], moonDir);
 
     if(height >= 0){
-        sl.intensity =  0.6 + 0.4 * height;
+        sl.intensity = height;
         sl.color = vec3.lerp(vec3.create(), [1.0, 0.55, 0.3], [1.0, 0.95, 0.85], Math.sqrt(height));
     }
     else{
@@ -35,10 +35,14 @@ export function dayNightCycle(scene: Scene, dt: number){
     }
     if(time > 0.51){
         sl.intensity = 0;
+        ml.intensity = 0.2;
+    }
+    if(time < 0.51){
+        ml.intensity = 0;
     }
     
 
 
-    time += dt / 600;
+    time += dt / 60;
     time = time % 1;
 }

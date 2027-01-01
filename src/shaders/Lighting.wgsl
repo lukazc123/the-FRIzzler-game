@@ -57,13 +57,16 @@ fn fragment(@builtin(position) input: vec4f) -> @location(0) vec4f{
 
     //sonce
     let L = normalize(-light.direction);
-    let diffuse = max(dot(N, L), 0.0) * light.intensity * shadow;
+    let diffuse = max(dot(N, L), 0.0) * shadow;
+    let V = normalize(camera.position - worldPos);
+    let H = normalize(L + V);
+    let specular = pow(max(dot(N, H), 0.0), 32.0) * 0.5;
 
     //luna
     let LM = normalize(-moon.direction);
-    let diffuseMoon = max(dot(N, LM), 0.0) * moon.intensity;
-    
-    let lighting = vec3f(moon.ambient) + diffuse * light.color + diffuseMoon * moon.color; 
+    let diffuseMoon = max(dot(N, LM), 0.0);
+    let HM = normalize(LM + V);
+    let specularMoon = pow(max(dot(N, HM), 0.0), 32.0) * 0.8;
 
-    return vec4f(albedo.rgb * lighting, albedo.a);
+    return vec4f(albedo.rgb * (vec3f(moon.ambient) + ((diffuse + specular) * light.color * light.intensity) + (diffuseMoon + specularMoon) * moon.color * moon.intensity), albedo.a);
 }
