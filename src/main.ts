@@ -85,6 +85,8 @@ function resize() {
     // Update the rendering textures
     renderState.updateRenderTextureSizes(width, height);
     renderState.lightingRenderer?.rebuildBindGroup(renderState);
+    renderState.postRenderer?.rebuildBindGroup(renderState);
+
 }
 
 window.addEventListener('resize', (_) => resize());

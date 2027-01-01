@@ -25,7 +25,7 @@ export class LightingRenderer {
         const moon = scene.getEntityByName('Moon')?.getComponent(Light);
 
         if (!cameraComponent?.cameraBuffer || !sun?.lightBuffer || !moon?.lightBuffer) {
-            throw Error("Lighting pass needs a camera, a sun and a moon!");
+            throw Error("Lighting pass needs a camera, a sun and a moon");
         }
 
         this.cameraBuffer = cameraComponent.cameraBuffer;
@@ -51,8 +51,7 @@ export class LightingRenderer {
             label: 'LightingPipeline',
             layout: device.createPipelineLayout({ bindGroupLayouts: [this.layout] }),
             vertex: { module, entryPoint: 'vertex' },
-            fragment: { module, entryPoint: 'fragment', targets: [{ format: renderState.canvasFormat }] }
-            // no depthStencil
+            fragment: { module, entryPoint: 'fragment', targets: [{ format: 'rgba16float' }] }
         });
 
         this.rebuildBindGroup(renderState);

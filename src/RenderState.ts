@@ -1,5 +1,6 @@
 import type { UnlitRenderer } from "./renderers/GeometryRenderer.ts";
 import type { LightingRenderer } from "./renderers/LightingRenderer.ts";
+import { PostRenderer } from "./renderers/PostRenderer.ts";
 import { generateMipmaps } from "./Mipmaps.ts";
 
 
@@ -29,6 +30,7 @@ export class RenderState {
     sceneDepthTexture: RenderTexture;
     sceneAlbedoTexture: RenderTexture;
     sceneNormalsTexture: RenderTexture;
+    sceneColorTexture: RenderTexture;
 
     imageTextures: Map<ImageBitmap, RenderTexture> = new Map();
     // NOTE: Only a single default sampler is used!
@@ -39,6 +41,7 @@ export class RenderState {
 
     unlitRenderer: UnlitRenderer | null = null;
     lightingRenderer: LightingRenderer | null = null;
+    postRenderer: PostRenderer | null = null;
 
     constructor(device: GPUDevice, canvas: HTMLCanvasElement) {
         this.device = device;
@@ -72,6 +75,7 @@ export class RenderState {
 
         this.sceneAlbedoTexture = this.createRenderTexture('sceneAlbedoTexture', 'rgba8unorm', this.canvas.width, this.canvas.height);
         this.sceneNormalsTexture = this.createRenderTexture('sceneNormalsTexture', 'rgba16float', this.canvas.width, this.canvas.height);
+        this.sceneColorTexture = this.createRenderTexture('sceneColorTexture', 'rgba16float', this.canvas.width, this.canvas.height);
 
         this.sampler = this.device.createSampler({
             addressModeU: 'repeat',
@@ -132,10 +136,12 @@ export class RenderState {
         this.sceneDepthTexture.texture.destroy();
         this.sceneAlbedoTexture.texture.destroy();
         this.sceneNormalsTexture.texture.destroy();
+        this.sceneColorTexture.texture.destroy();
 
         this.sceneDepthTexture  = this.createRenderTexture('sceneDepthTexture',  'depth24plus', width, height);
         this.sceneAlbedoTexture = this.createRenderTexture('sceneAlbedoTexture', 'rgba8unorm',  width, height);
         this.sceneNormalsTexture = this.createRenderTexture('sceneNormalsTexture', 'rgba16float', width, height);
+        this.sceneColorTexture = this.createRenderTexture('sceneNormalsTexture', 'rgba16float', width, height);
 
         this.canvas.width = width;
         this.canvas.height = height;

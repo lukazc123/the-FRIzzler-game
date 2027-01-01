@@ -3,6 +3,7 @@ import { Mesh } from "../components/Mesh.ts";
 import { BasicMaterial } from "../data/Material.ts";
 import { UnlitRenderer } from "../renderers/GeometryRenderer.ts";
 import { LightingRenderer } from "../renderers/LightingRenderer.ts";
+import { PostRenderer } from "../renderers/PostRenderer.ts";
 import type { RenderState } from "../RenderState.ts";
 import type { Scene } from "../Scene.ts";
 
@@ -48,4 +49,5 @@ export async function prepareRendering(state: RenderState, scene: Scene) {
     );
     state.unlitRenderer = unlitRenderer;
     state.lightingRenderer = new LightingRenderer(scene, camera, unlitRenderer, state);
+    state.postRenderer = new PostRenderer(state);
 }
